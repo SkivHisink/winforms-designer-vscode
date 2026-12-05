@@ -250,10 +250,11 @@ export class DocumentHistory {
       retainedEditorStates.set(key(artifact.target), { ...artifact, before: previous?.before ?? artifact.before,
         after: index < history.activeIndex ? artifact.after : previous?.after ?? artifact.before });
     }
+    // The checkpoint's current image is the buffer as it was backed up: the user may have changed it after the last
+    // linked step (typing a handler body). Replaying a step still requires that step's own exact images.
     for (const [target, expected] of retainedEditorStates) {
-      const checkpoint = history.editorCheckpoints.get(target);
       if (value.editorCheckpoints === undefined) history.editorCheckpoints.set(target, expected);
-      else if (!checkpoint || checkpoint.after !== expected.after) throw new Error('code-buffer checkpoint coverage or current image is inconsistent');
+      else if (!history.editorCheckpoints.has(target)) throw new Error('code-buffer checkpoint coverage is inconsistent');
     }
     if (history.currentSource !== currentSource) throw new Error('document history cursor does not match its source');
     return history;

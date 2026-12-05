@@ -164,6 +164,51 @@ describe('public local adapter commands', () => {
     provider.configureAdapterActions.mockClear(); await action();
     expect(provider.configureAdapterActions).toHaveBeenCalledWith(documentUri, packageUri.toString(), SHA, manifest.contributions.actions);
   });
+  it('reports each package against what was enabled and returns to an earlier enabled version without a new prompt', async () => {
+    const { provider, state } = createCommands();
+    await grant();
+    const upgradeSha = 'b'.repeat(64);
+    const holding = (sha: string, version: string) => host.inspectPackage.mockImplementation(async () => ({ ok: true, diagnostics: [],
+      manifest: { ...manifest, adapter: { ...manifest.adapter, version } }, packageSha256: sha, provenance: 'local-development', certification: 'none' }));
+    holding(upgradeSha, '0.2.0'); // upgraded in place: the grant does not cover the new bytes
+    expect(await command('listAdapters')).toMatchObject({ ok: true, adapters: [{ status: 'changedSinceEnabled',
+      code: 'ADAPTER_ENABLEMENT_HASH_MISMATCH', enabledSha256: SHA, previouslyEnabled: false, current: { sha256: upgradeSha, version: '0.2.0' } }] });
+    expect(await action()).toEqual({ status: 'refused', code: 'ADAPTER_ENABLEMENT_HASH_MISMATCH' });
+    expect(await command('restoreAdapterVersion')).toEqual({ ok: false, code: 'ADAPTER_VERSION_NOT_PREVIOUSLY_ENABLED' });
+
+    holding(SHA, '0.1.0'); // the earlier version is put back, after the package was disabled
+    expect(await command('disableAdapter')).toEqual({ ok: true });
+    expect(await command('listAdapters')).toMatchObject({ ok: true, adapters: [{ status: 'disabled', previouslyEnabled: true, enabledSha256: null }] });
+    host.showWarningMessage.mockClear();
+    expect(await command('restoreAdapterVersion')).toEqual({ ok: true, packageSha256: SHA, version: '0.1.0' });
+    expect(host.showWarningMessage).not.toHaveBeenCalled();
+    expect(await command('listAdapters')).toMatchObject({ ok: true, adapters: [{ status: 'enabled', previouslyEnabled: true }] });
+    expect(provider.applyAdapterIntent).not.toHaveBeenCalled(); // none of this touched the document
+
+    // The history survives a reload: a fresh registration restores from it.
+    const reloaded = createCommands(new Map(state));
+    expect(await command('disableAdapter')).toEqual({ ok: true });
+    expect(await command('restoreAdapterVersion')).toEqual({ ok: true, packageSha256: SHA, version: '0.1.0' });
+    expect(reloaded.state.get('winformsDesigner.adapterGrantHistory.v1')).toEqual([{ path: expect.any(String),
+      versions: [expect.objectContaining({ sha256: SHA, version: '0.1.0' })] }]);
+  });
+  it('treats a grant made before the history existed as an earlier version, and lists copies of the history', async () => {
+    const granted = path.resolve(packageUri.fsPath).toLocaleLowerCase('en-US');
+    createCommands(new Map<string, unknown>([['winformsDesigner.adapterDevelopmentGrants.v1', [{ path: granted, sha256: SHA }]]]));
+    const listed = await command('listAdapters') as { adapters: { previouslyEnabled: boolean; history: unknown[] }[] };
+    expect(listed.adapters).toMatchObject([{ status: 'enabled', previouslyEnabled: true }]);
+    listed.adapters[0].history.splice(0); // a caller changing what it was given changes nothing here
+    expect(await command('disableAdapter')).toEqual({ ok: true });
+    expect(await command('restoreAdapterVersion')).toMatchObject({ ok: true, packageSha256: SHA });
+  });
+  it('refuses to restore without workspace trust', async () => {
+    createCommands();
+    await grant();
+    expect(await command('disableAdapter')).toEqual({ ok: true });
+    host.isTrusted = false;
+    host.inspectPackage.mockImplementation(async () => ({ ok: true, diagnostics: [], manifest, packageSha256: SHA, provenance: 'local-development', certification: 'none' }));
+    expect(await command('restoreAdapterVersion')).toEqual({ ok: false, code: 'ADAPTER_WORKSPACE_UNTRUSTED' });
+  });
   it('removes published actions synchronously before waiting for disabled-grant persistence', async () => {
     const { context, provider } = createCommands(); await grant();
     const persisted = deferred<void>(); context.workspaceState.update.mockImplementationOnce(() => persisted.promise);

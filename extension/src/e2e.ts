@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as zlib from 'zlib';
 import { spawnSync } from 'child_process';
 import { createHash } from 'crypto';
-import { EngineHandle, releaseCompiledAssembly, startEngine, ping, renderDesigner, renderControl, renderWithLayout, renderCompiledWithLayout, renderInterpretedWithLayout, applyCompiledEdits, applyInterpretedEditsLive, describeDesigner, describeComponent, describeCompiledComponent, describeInterpretedComponent, setCompiledPropertyLive, setNestedProperty, describeLayout, beginGeometryDrag, commitGeometryBounds, serializeDesigner, previewSave, setProperty, previewOwnedRegionPropertySet, applyInheritedPropertyOverride, removeInheritedPropertyOverride, setProperties, setModifier, setTableCell, resetProperty, resetProperties, setImageResource, listProjectImageResources, setProjectImageResource, readTableStyles, setTableStyle, convertValue, getDesignerPalette, resolveAssembly, generateEventHandler, listHandlerCandidates, findEventHandlerSourceIndex, setEventWiring, addControl, addLocalizedControl, addComponent, listControlTypes, listToolboxItems, scanToolboxAssembly, removeControl, renameComponent, copyControl, pasteControl, pasteControlAtOffset, moveZOrder, reparentControl, addTabPage, removeTabPage, moveTabPage, listTabPages, setTabPageOrder, moveCompiledTab, hitTestCompiledTab, hitTestInterpretedTab, listCollectionItems, setCollectionItems, listStringArray, setStringArray, listColumns, setColumns, listGridColumns, setGridColumns, listBindings, setBindings, getDataSource, setDataSource, listDataSources, generateDataSource, bindApplicationSetting, setExtender, listTreeNodes, setTreeNodes, TreeNodeItem, listToolStripItems, setToolStripItems, ToolStripItemModel, ToolStripItemBounds, serializeImageList, deserializeImageList, setCompiledImageListLive, setImageList, discardCompiledLive, listCompiledVendorSmartTags, setLocalizationCulture, setLocalizedResources, makeLocalizable } from './engineClient';
+import { EngineHandle, releaseCompiledAssembly, startEngine, ping, renderDesigner, renderControl, renderWithLayout, renderCompiledWithLayout, renderInterpretedWithLayout, applyCompiledEdits, applyInterpretedEditsLive, describeDesigner, describeComponent, describeCompiledComponent, describeInterpretedComponent, setCompiledPropertyLive, setNestedProperty, describeLayout, beginGeometryDrag, commitGeometryBounds, serializeDesigner, previewSave, setProperty, previewOwnedRegionPropertySet, applyInheritedPropertyOverride, removeInheritedPropertyOverride, setProperties, setModifier, setTableCell, resetProperty, resetProperties, setImageResource, listProjectImageResources, setProjectImageResource, readTableStyles, setTableStyle, convertValue, getDesignerPalette, resolveAssembly, generateEventHandler, listHandlerCandidates, findEventHandlerSourceIndex, findUndeclaredHandlers, setEventWiring, addControl, addLocalizedControl, addComponent, listControlTypes, listToolboxItems, scanToolboxAssembly, removeControl, renameComponent, copyControl, pasteControl, pasteControlAtOffset, moveZOrder, reparentControl, addTabPage, removeTabPage, moveTabPage, listTabPages, setTabPageOrder, moveCompiledTab, hitTestCompiledTab, hitTestInterpretedTab, listCollectionItems, setCollectionItems, listStringArray, setStringArray, listColumns, setColumns, listGridColumns, setGridColumns, listBindings, setBindings, getDataSource, setDataSource, listDataSources, generateDataSource, bindApplicationSetting, setExtender, listTreeNodes, setTreeNodes, TreeNodeItem, listToolStripItems, setToolStripItems, ToolStripItemModel, ToolStripItemBounds, serializeImageList, deserializeImageList, setCompiledImageListLive, setImageList, discardCompiledLive, listCompiledVendorSmartTags, setLocalizationCulture, setLocalizedResources, makeLocalizable } from './engineClient';
 import { findNearestCsproj, projectAssemblyName, csprojReferencesAssembly, projectReferencesAssembly, addReferenceToCsproj, resolveFrameworkOutput, resolveFrameworkOnlyOutput, projectTargetFramework, multiTargetHasFramework } from './csprojRef';
 import { hitTestTab } from './engineClient';
 import { categorizeUnrepresentable, diagnosticsSignature } from './renderDiagnostics';
@@ -1348,24 +1348,34 @@ async function main(): Promise<void> {
     console.log('e2e: complex-type validation verified — invalid values rejected, Rectangle converts, uninstalled font declined');
 
     // fix #5: a Font carrying a non-default GdiCharSet (204 = RUSSIAN_CHARSET) can't be represented by the
-    // grid's invariant-string editor, so describe marks it read-only to prevent silently dropping the charset
-    // on edit. Inject such a Font and confirm the property comes back read-only (vs editable for plain fonts).
-    const charsetSrc = src.replace(
-      'this.okButton.Text = "OK";',
-      'this.okButton.Text = "OK";\n            this.okButton.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));',
-    );
+    // grid's invariant-string editor. Where the source writes the charset as a constant in the font's own
+    // construction (as Visual Studio does), an edit carries it over, so the font is editable and the edit keeps
+    // 204. A font that takes its charset from anything else stays read-only so the charset can't be dropped.
+    const charsetFont = 'this.okButton.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));';
+    const charsetSrc = src.replace('this.okButton.Text = "OK";', 'this.okButton.Text = "OK";\n            ' + charsetFont);
     if (charsetSrc === src) throw new Error('charset fixture: okButton.Text anchor not found');
+    const derivedSrc = src.replace('this.okButton.Text = "OK";', 'this.okButton.Text = "OK";\n            ' + charsetFont
+      + '\n            this.okButton.Font = new System.Drawing.Font(this.okButton.Font, System.Drawing.FontStyle.Bold);');
     const tmpCs = path.join(os.tmpdir(), `wfd-e2e-charset-${process.pid}.Designer.cs`);
-    fs.writeFileSync(tmpCs, charsetSrc, 'utf8');
     try {
+      fs.writeFileSync(tmpCs, charsetSrc, 'utf8');
       const csComp = await describeComponent(engine, tmpCs, 'okButton');
       const fontProp = csComp?.properties?.find((p) => p.name === 'Font');
       if (!fontProp) throw new Error('charset fixture: okButton.Font not described');
-      if (fontProp.readOnly !== true) throw new Error('charset Font should be read-only (would drop GdiCharSet on edit)');
+      if (fontProp.readOnly !== false) throw new Error('a charset Font written as a constant should be editable');
+      const gridFont = await convertValue(engine, 'System.Drawing.Font', 'Microsoft Sans Serif, 12pt, style=Bold');
+      if (!gridFont) throw new Error('charset fixture: the grid font did not convert');
+      const edited = await setProperty(engine, tmpCs, 'okButton', 'Font', gridFont, charsetSrc);
+      if (!edited.safe || !edited.text?.includes('System.Drawing.GraphicsUnit.Point, 204)'))
+        throw new Error('editing a charset Font dropped its GdiCharSet: ' + (edited.reason || edited.text));
+      fs.writeFileSync(tmpCs, derivedSrc, 'utf8');
+      const derived = await describeComponent(engine, tmpCs, 'okButton');
+      if (derived?.properties?.find((p) => p.name === 'Font')?.readOnly !== true)
+        throw new Error('a charset Font derived from another font should stay read-only (would drop GdiCharSet on edit)');
       const plain = await describeComponent(engine, designer, 'nameTextBox');
       const plainFont = plain?.properties?.find((p) => p.name === 'Font');
       if (plainFont?.readOnly !== false) throw new Error('plain Font (charset 1) should remain editable');
-      console.log('e2e: charset-Font guard verified — GdiCharSet 204 font is read-only, plain font editable');
+      console.log('e2e: charset-Font guard verified — a constant GdiCharSet 204 is kept on edit, a derived one is read-only, plain font editable');
     } finally {
       try { fs.unlinkSync(tmpCs); } catch { /* ignore */ }
     }
@@ -5824,6 +5834,13 @@ namespace Product.CustomForms
       }
       const projectHandlerIndex = await findEventHandlerSourceIndex(engine, eventForm, 'ProjectWideClick', [cText, projectPartial], dText, null);
       if (projectHandlerIndex !== 1) throw new Error('project-wide Events: handler navigation resolved source index ' + projectHandlerIndex + ' instead of 1');
+      // Before a save: a method the new wiring subscribes must be declared in the code saved with it.
+      const wiredText = projectWire.designerText!;
+      const undeclaredWithPartial = await findUndeclaredHandlers(engine, wiredText, dText, [cText, projectPartial]);
+      const undeclaredWithout = await findUndeclaredHandlers(engine, wiredText, dText, [cText]);
+      if (JSON.stringify(undeclaredWithPartial) !== '[]' || JSON.stringify(undeclaredWithout) !== '["ProjectWideClick"]') {
+        throw new Error('save-time subscription check: ' + JSON.stringify({ undeclaredWithPartial, undeclaredWithout }));
+      }
 
       // rewire Click → okButton_MouseEnter (existing compatible method) — only the Click RHS changes
       const rew = await setEventWiring(engine, eventForm, 'okButton', 'Click', 'okButton_MouseEnter', dText, cText, null);

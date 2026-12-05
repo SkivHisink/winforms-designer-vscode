@@ -17,7 +17,14 @@ interface DocumentInspection {
   persistenceLane: 'ownedRegion' | 'sourceFirst' | null;
 }
 interface Scenario { id: string; passed: boolean; elapsedMs: number; error?: string; }
-interface Inputs { packages: Record<'action' | 'editor' | 'changed' | 'revoked' | 'incomplete' | 'wrongResult', string>; conformanceFile: string; }
+interface Inputs {
+  packages: Record<'action' | 'editor' | 'changed' | 'revoked' | 'incomplete' | 'wrongResult' | 'cycleModern' | 'cycleNet48', string>;
+  conformanceFile: string;
+}
+interface AdapterStatus {
+  package: string; status: string; code?: string; enabledSha256: string | null; previouslyEnabled?: boolean;
+  current?: { sha256: string; adapterId: string; version: string }; history: { sha256: string; version: string }[];
+}
 interface ConformanceResult { passed: boolean; phase: string; cases: { name: string; passed: boolean; code?: string }[]; }
 interface ConformanceHost {
   executeCommand: (command: string, argument: unknown) => Promise<unknown>;
@@ -128,7 +135,7 @@ export async function run(): Promise<void> {
   const inputs: Inputs = JSON.parse(fs.readFileSync(path.join(root, '.release24-inputs.json'), 'utf8'));
   const packages = Object.fromEntries(Object.entries(inputs.packages).map(([key, value]) => [key, vscode.Uri.file(path.join(root, value))])) as Record<keyof Inputs['packages'], vscode.Uri>;
   const phase = process.env.WFD_RELEASE24_PHASE === 'restore' ? 'restore' : 'setup';
-  const expectedScenarioCount = phase === 'setup' ? 6 : 24;
+  const expectedScenarioCount = phase === 'setup' ? 6 : 26;
   const reportPath = path.join(root, `.release24-${phase}-results.json`);
   const scenarios: Scenario[] = [], observations: unknown[] = [];
   const scenario = async (id: string, body: () => Promise<void>): Promise<void> => {
@@ -380,6 +387,110 @@ export async function run(): Promise<void> {
       await unchanged(uri, () => command<Outcome>('invokeAdapterAction', { ...actionArguments(packages.action), input: { invariantValue: 'REFUSE' } }),
         'refused', 'ADAPTER_SAMPLE_REFUSED');
       await save(uri);
+    });
+    // R25-08: enable, upgrade in place, disable and restore the earlier version while the document holds unsaved
+    // edits. Every transition reports the exact package state, and none of them touches the buffer, the disk or history.
+    await scenario(`${kind}.upgrade-disable-restore-preserves-dirty-document`, async () => {
+      const cycle = kind === 'modern' ? packages.cycleModern : packages.cycleNet48;
+      const saved = await snapshot(uri);
+      const dirty = await command<Outcome>('invokeAdapterAction', { ...actionArguments(packages.action), input: { invariantValue: 'R25 unsaved edit' } });
+      assert.strictEqual(dirty.status, 'ok', JSON.stringify(dirty));
+      const dirtyText = (await inspectDocument(uri)).sourceText;
+      const designerFile = uri.fsPath.replace(/\.cs$/i, '.Designer.cs');
+      const diskBytes = fs.readFileSync(designerFile);
+      const status = async (): Promise<AdapterStatus> => {
+        const listed = await command<{ ok: boolean; adapters: AdapterStatus[]; code?: string }>('listAdapters', { documentUri: uri.toString() });
+        assert.strictEqual(listed.ok, true, JSON.stringify(listed));
+        const entry = listed.adapters.find(row => path.resolve(row.package).toLowerCase() === path.resolve(cycle.fsPath).toLowerCase());
+        assert.ok(entry, `listAdapters omitted the cycled package: ${JSON.stringify(listed.adapters.map(row => row.package))}`);
+        return entry;
+      };
+      const roundTrip = async (caption: string): Promise<void> => {
+        const applied = await command<Outcome>('invokeAdapterAction', { ...actionArguments(cycle), input: { invariantValue: caption } });
+        assert.strictEqual(applied.status, 'ok', JSON.stringify(applied));
+        assert.ok((await inspectDocument(uri)).sourceText.includes(caption));
+        await nativeHistory(uri, 'undo');
+        assert.strictEqual((await inspectDocument(uri)).sourceText, dirtyText, 'Undo of the adapter edit did not restore the unsaved buffer.');
+      };
+      // A lifecycle transition must not touch native history either: the Redo the last round trip left still replays.
+      const redoSurvives = async (caption: string): Promise<void> => {
+        await nativeHistory(uri, 'redo');
+        assert.ok((await inspectDocument(uri)).sourceText.includes(caption), `an adapter lifecycle step dropped the Redo of "${caption}"`);
+        await nativeHistory(uri, 'undo');
+        assert.strictEqual((await inspectDocument(uri)).sourceText, dirtyText);
+      };
+      const manifestV1 = fs.readFileSync(cycle.fsPath);
+      const withVersion = (version: string) => {
+        const manifest = JSON.parse(manifestV1.toString('utf8'));
+        manifest.adapter.version = version;
+        return `${JSON.stringify(manifest, null, 2)}\n`;
+      };
+      try {
+        // Leave a Redo entry before the first enablement, so that step is probed as well.
+        const pre = await command<Outcome>('invokeAdapterAction', { ...actionArguments(packages.action), input: { invariantValue: 'R25 before enable' } });
+        assert.strictEqual(pre.status, 'ok', JSON.stringify(pre));
+        await nativeHistory(uri, 'undo');
+        assert.strictEqual((await inspectDocument(uri)).sourceText, dirtyText);
+        const v1 = await enable(cycle, uri);
+        await redoSurvives('R25 before enable');
+        let entry = await status();
+        assert.strictEqual(entry.status, 'enabled');
+        assert.strictEqual(entry.current?.version, '0.1.0');
+        await roundTrip('R25 cycle v1');
+
+        fs.writeFileSync(cycle.fsPath, withVersion('0.2.0'));
+        entry = await status();
+        assert.strictEqual(entry.status, 'changedSinceEnabled');
+        assert.strictEqual(entry.code, 'ADAPTER_ENABLEMENT_HASH_MISMATCH');
+        assert.strictEqual(entry.previouslyEnabled, false);
+        assert.strictEqual(entry.current?.version, '0.2.0');
+        const stale = await unchanged(uri, () => command<Outcome>('invokeAdapterAction', actionArguments(cycle)), 'refused');
+        assert.match(stale.code ?? '', /(?:INTEGRITY|HASH|ENABLEMENT)/);
+        const v2 = await enable(cycle, uri);
+        assert.notStrictEqual(v2.packageSha256, v1.packageSha256);
+        await redoSurvives('R25 cycle v1');
+        entry = await status();
+        assert.strictEqual(entry.status, 'enabled');
+        assert.deepStrictEqual(entry.history.map(record => record.version), ['0.2.0', '0.1.0'], 'history lists the newest grant first');
+        await roundTrip('R25 cycle v2');
+
+        assert.strictEqual((await command<{ ok: boolean }>('disableAdapter', { packageUri: cycle.toString() })).ok, true);
+        entry = await status();
+        assert.strictEqual(entry.status, 'disabled');
+        const disabled = await unchanged(uri, () => command<Outcome>('invokeAdapterAction', actionArguments(cycle)), 'refused');
+        assert.strictEqual(disabled.code, 'ADAPTER_ENABLEMENT_REQUIRED');
+        await redoSurvives('R25 cycle v2');
+
+        fs.writeFileSync(cycle.fsPath, withVersion('0.3.0'));
+        const never = await unchanged(uri, () => command<Inspection>('restoreAdapterVersion', { packageUri: cycle.toString(),
+          documentUri: uri.toString() }), 'invalid');
+        assert.strictEqual(never.code, 'ADAPTER_VERSION_NOT_PREVIOUSLY_ENABLED');
+
+        fs.writeFileSync(cycle.fsPath, manifestV1);
+        const restored = await command<Inspection & { version?: string }>('restoreAdapterVersion', { packageUri: cycle.toString(),
+          documentUri: uri.toString(), expectedPackageSha256: v1.packageSha256 });
+        assert.strictEqual(restored.ok, true, JSON.stringify(restored));
+        assert.strictEqual(restored.packageSha256, v1.packageSha256);
+        assert.strictEqual(restored.version, '0.1.0');
+        entry = await status();
+        assert.strictEqual(entry.status, 'enabled');
+        assert.strictEqual(entry.previouslyEnabled, true);
+        assert.strictEqual(entry.enabledSha256, v1.packageSha256);
+        assert.deepStrictEqual(entry.history.map(record => record.version), ['0.1.0', '0.2.0'], 'the restored grant did not move to the top');
+        await redoSurvives('R25 cycle v2');
+        await roundTrip('R25 cycle restored');
+
+        assert.strictEqual((await inspectDocument(uri)).sourceText, dirtyText);
+        assert.deepStrictEqual(fs.readFileSync(designerFile), diskBytes, 'An adapter lifecycle transition wrote the unsaved buffer.');
+        observations.push({ kind, type: 'adapter-upgrade-disable-restore', v1: v1.packageSha256, v2: v2.packageSha256,
+          history: entry.history, dirtySha256: digest(dirtyText) });
+      } finally {
+        fs.writeFileSync(cycle.fsPath, manifestV1);
+        await command('disableAdapter', { packageUri: cycle.toString() });
+      }
+      await nativeHistory(uri, 'undo');
+      assert.deepStrictEqual(await snapshot(uri), { ...saved, revision: String((await inspectDocument(uri)).revision) },
+        'Undo of the unsaved edit did not return to the saved document.');
     });
   }
   assert.strictEqual(scenarios.length, expectedScenarioCount);

@@ -24,7 +24,7 @@ export interface PersistedDesignerStateDescriptor {
   key: string;
   storage: 'configuration' | 'workspaceMemento' | 'globalMemento' | 'globalStorage' | 'workspaceStorage' | 'hostBackup';
   legacyStorage?: 'globalMemento';
-  category: 'settings' | 'viewState' | 'disposableCache' | 'unsavedRecovery';
+  category: 'settings' | 'viewState' | 'disposableCache' | 'unsavedRecovery' | 'usageHistory';
   producer: string;
   consumer: string;
   format: string;
@@ -76,6 +76,25 @@ export const PERSISTED_DESIGNER_STATE_INVENTORY: readonly PersistedDesignerState
     format: 'Per-folder project path; nearest folder wins; applied only to an ambiguous form that lists it as an owner',
     lifecycle: 'Last explicit choice in the folder; an applied default becomes that form\'s own project context.',
   },
+  {
+    key: 'winformsDesigner.adapterDevelopmentGrants.v1', storage: 'workspaceMemento', category: 'settings',
+    producer: 'adapterCommands enableAdapterDevelopment/restoreAdapterVersion/disableAdapter',
+    consumer: 'adapterCommands invoke and action publication', format: '[{ path, sha256 }]; at most 64 packages',
+    lifecycle: 'Exact-byte local development grants; survive reload and cache clear; changed bytes need a new grant.',
+  },
+  {
+    key: 'winformsDesigner.adapterGrantHistory.v1', storage: 'workspaceMemento', category: 'settings',
+    producer: 'adapterCommands enableAdapterDevelopment/restoreAdapterVersion', consumer: 'adapterCommands restoreAdapterVersion/listAdapters',
+    format: '[{ path, versions: [{ sha256, version, enabledAt }] }]; at most 64 packages and 8 versions each',
+    lifecycle: 'The exact versions a package path was enabled with; kept when disabled; lets an earlier version be enabled again.',
+  },
+  ...(['globalMemento', 'workspaceMemento'] as const).map((storage): PersistedDesignerStateDescriptor => ({
+    key: 'winformsDesigner.engineUsageHistory.v1', storage, category: 'usageHistory',
+    producer: 'DesignerSession route selection via DesignerHub.recordEngineUsage',
+    consumer: 'Diagnostics report; the later core that installs engine packages',
+    format: 'winforms-designer-engine-usage version 1: engine kind -> UTC day last used; no path, name or source',
+    lifecycle: `${storage === 'globalMemento' ? 'Installation' : 'Workspace'} history; at most one write per engine per day; a newer format is left untouched; never a cache-clear target.`,
+  })),
   {
     key: 'v2-transactions/<workspace-hash>/*.json', storage: 'globalStorage', category: 'unsavedRecovery',
     producer: 'transactionJournal.writeJournalFile', consumer: 'transactionRecovery.recoverPendingTransactions',

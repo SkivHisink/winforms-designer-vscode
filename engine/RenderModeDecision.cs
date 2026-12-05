@@ -27,6 +27,7 @@ namespace WinFormsDesigner.Engine
         public const string UnsafeBinaryResource = "unsafeBinaryResource"; // binary/SOAP/FileRef resx — fallback
         public const string BaseTypeChanged = "baseTypeChanged"; // live source's base ≠ compiled base (rebuild)
         public const string LicenseRequired = "licenseRequired"; // a vendor control's design-time license gate
+        public const string NativeDependency = "nativeDependency"; // a control's native library is missing or of another architecture
         // Not a fallback to the build: the net48 partial interpretation of the live source, used only when neither the
         // complete interpretation nor the compiled build could produce a picture. Its omissions are listed by name.
         public const string PartialInterpretation = "partialInterpretation";
@@ -84,6 +85,9 @@ namespace WinFormsDesigner.Engine
             // failure. Everything else is executorFailure with the raw reason as detail.
             if (result.FailureReason != null && result.FailureReason.StartsWith("LICENSE:"))
                 return RenderModeDecision.Fallback(RenderFallbackReason.LicenseRequired, result.FailureReason.Substring("LICENSE:".Length));
+            if (result.FailureReason != null && result.FailureReason.StartsWith(DesignerIrExecutor.NativeDependencyPrefix))
+                return RenderModeDecision.Fallback(RenderFallbackReason.NativeDependency,
+                    result.FailureReason.Substring(DesignerIrExecutor.NativeDependencyPrefix.Length));
             // A refused binary/SOAP/file-ref resource is a distinct, precise reason (the executor prefixes it) — the
             // host can then disclose "unsafe resource" rather than a generic executor failure.
             if (result.FailureReason != null && result.FailureReason.StartsWith("UNSAFE_RESOURCE:"))

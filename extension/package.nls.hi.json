@@ -53,6 +53,8 @@
   "command.inspectAdapterPackage": "WinForms: एडाप्टर पैकेज की जाँच करें…",
   "command.enableAdapterDevelopment": "WinForms: स्थानीय एडाप्टर विकास सक्षम करें…",
   "command.disableAdapter": "WinForms: एडाप्टर अक्षम करें…",
+  "command.restoreAdapterVersion": "WinForms: पहले सक्षम किया गया एडाप्टर संस्करण बहाल करें…",
+  "command.listAdapters": "WinForms: एडाप्टर की स्थिति दिखाएँ",
   "command.invokeAdapterAction": "WinForms: एडाप्टर क्रिया चलाएँ…",
   "command.editAdapterProperty": "WinForms: एडाप्टर से गुण संपादित करें…",
   "command.inspectHostedServices": "WinForms: होस्ट की गई सेवाओं की जाँच करें",

@@ -753,7 +753,7 @@ namespace WinFormsDesigner.Engine
                 var modifiers = DesignerModifiers.ParseFieldModifiers(afterSourceText);
                 var component = DesignerDescribe.DescribeComponent(
                     g.Host, g.ClassName, g.ExplicitMembers, componentId, g.EventWirings, modifiers,
-                    g.GraphComponents, g.Ownership, g.ControlAssemblyPath);
+                    g.GraphComponents, g.Ownership, g.ControlAssemblyPath, DesignerFontCharSet.Literal(afterSourceText));
                 if (component == null || component.Id != componentId)
                     throw new InvalidOperationException("the retained component metadata no longer resolves the edited target");
                 var geometry = BeginGeometryDrag(g, componentId, afterSourceText);
@@ -1446,8 +1446,10 @@ namespace WinFormsDesigner.Engine
         public static DescribeResult Describe(string designerFilePath, string? controlAssemblyPath = null)
         {
             using var g = LoadGraph(designerFilePath, controlAssemblyPath);
-            var mods = DesignerModifiers.ParseFieldModifiers(SafeRead(designerFilePath));
-            return DesignerDescribe.Describe(g.Host, g.ClassName, g.ExplicitMembers, g.Total, g.Representable, g.Unrepresentable, g.EventWirings, mods, g.GraphComponents, g.Ownership, g.ControlAssemblyPath);
+            string src = SafeRead(designerFilePath);
+            var mods = DesignerModifiers.ParseFieldModifiers(src);
+            return DesignerDescribe.Describe(g.Host, g.ClassName, g.ExplicitMembers, g.Total, g.Representable, g.Unrepresentable, g.EventWirings, mods, g.GraphComponents, g.Ownership, g.ControlAssemblyPath,
+                DesignerFontCharSet.Literal(src));
         }
 
         /// <summary>Describe one component by edit id ("this" = root) — the bounded per-selection path for a grid.</summary>
@@ -1457,7 +1459,8 @@ namespace WinFormsDesigner.Engine
             var mods = DesignerModifiers.ParseFieldModifiers(src);
             using var lease = ReadGraph(ReadGraphUse.Describe, designerFilePath, controlAssemblyPath, sourceText, src);
             var g = lease.Graph;
-            return DesignerDescribe.DescribeComponent(g.Host, g.ClassName, g.ExplicitMembers, componentId, g.EventWirings, mods, g.GraphComponents, g.Ownership, g.ControlAssemblyPath);
+            return DesignerDescribe.DescribeComponent(g.Host, g.ClassName, g.ExplicitMembers, componentId, g.EventWirings, mods, g.GraphComponents, g.Ownership, g.ControlAssemblyPath,
+                DesignerFontCharSet.Literal(src));
         }
 
         /// <summary>Read a file's text for a describe pseudo-property parse; empty on any IO error (the pseudo-props
@@ -1646,7 +1649,7 @@ namespace WinFormsDesigner.Engine
             // The grid described the CONSTRUCTED control; the compiled assignment binds on the field's DECLARED type. They
             // name the same member only when the field is type-certain — declared as exactly the type every
             // `this.field = new T(…)` constructs, as VS writes it (a base-typed field could bind a member the subtype hides).
-            if (!isRoot && !IsTypeCertainField(src, init, componentName))
+            if (!isRoot && !IsTypeCertainField(src, init, componentName) && !BindsTypeCertainField(designerFilePath, src, componentName))
                 return new PropertyEditResult { Mode = EditMode.Failed, Encoding = encoding, Reason = "'" + componentName + "' is not declared as the exact type it is created as" };
 
             string hops = string.Join(".", path.Take(path.Length - 1));
@@ -1694,6 +1697,50 @@ namespace WinFormsDesigner.Engine
                 creations++;
             }
             return creations > 0;
+        }
+
+        /// <summary>
+        /// The same question when the spellings differ, as a file edited by both Visual Studio and this designer can
+        /// leave them (<c>btnTest = new Button();</c> under <c>private System.Windows.Forms.Button btnTest;</c>). Each
+        /// spelling is bound as the render binds it — the file's usings, its namespaces, the project's global usings —
+        /// and the build must agree: it declares the field as that type and, where the construction's name is inferred,
+        /// stores exactly that type into it. No build, a binding the scope refuses, or any disagreement refuses.
+        /// </summary>
+        private static bool BindsTypeCertainField(string designerFilePath, string source, string fieldName)
+        {
+            try
+            {
+                var cls = DesignerModifiers.DesignerFormClass(CSharpSyntaxTree.ParseText(source).GetRoot(), designerFilePath);
+                var init = FormClassResolver.InitMethodOf(cls);
+                var declaration = cls?.Members.OfType<FieldDeclarationSyntax>()
+                    .FirstOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.ValueText == fieldName));
+                if (cls == null || init?.Body == null || declaration == null) return false;
+
+                var userAsms = LoadUserAssemblies(ProjectResolver.ResolveOutputAssembly(designerFilePath, allowEval: false));
+                var compiled = userAsms.Count > 0 ? ResolveCompiledRoot(cls, userAsms) : null;
+                if (compiled == null) return false;
+                var scope = DesignerTypeScope.For(cls, DetectRootType(cls, designerFilePath, userAsms).Surface, compiled,
+                    userAsms, ProbeAssemblies, name => ResolveType(name, userAsms), designerFilePath);
+
+                var declared = scope.Resolve(declaration.Declaration.Type.ToString(), out string? refusal);
+                var built = compiled.GetField(fieldName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
+                    | BindingFlags.DeclaredOnly);
+                if (declared == null || refusal != null || built?.FieldType != declared) return false;
+
+                int creations = 0;
+                foreach (var asg in init.Body.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+                {
+                    var chain = DesignerPropertyEditor.FlattenValues(asg.Left);
+                    if (chain.Count != 1 || chain[0] != fieldName) continue;
+                    if (asg.Right is not ObjectCreationExpressionSyntax created) return false;
+                    string written = created.Type.ToString();
+                    if (scope.Resolve(written, out refusal) != declared || refusal != null
+                        || scope.VerifyComponent(fieldName, written, declared) != null) return false;
+                    creations++;
+                }
+                return creations > 0;
+            }
+            catch { return false; }
         }
 
         /// <summary>The closed set of values the nested route writes: a string/char/numeric/boolean literal, a negated
@@ -2319,6 +2366,36 @@ namespace WinFormsDesigner.Engine
 
             bool parseOk = !CSharpSyntaxTree.ParseText(edit.NewText).GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error);
             bool minimal = DesignerGridColumnEditor.OnlyColumnsChanged(src, edit.NewText, ownerId);
+            bool safe = parseOk && minimal;
+
+            return new PropertyEditResult
+            {
+                Mode = edit.Mode,
+                Encoding = encoding,
+                ParseOk = parseOk,
+                Minimal = minimal,
+                NewText = safe ? edit.NewText : null,
+                Reason = safe ? "" : (!parseOk ? "edited text has syntax errors" : "edit changed more than the target columns"),
+            };
+        }
+
+        /// <summary>Set a DevExpress GridView's columns: reconcile field declarations, constructions,
+        /// <c>Columns.AddRange</c> and each column's Caption/FieldName/Name/Visible/VisibleIndex/Width to exactly
+        /// <paramref name="columns"/>. Same buffer-or-disk source + parse-check +
+        /// <see cref="DesignerVendorGridColumnEditor.OnlyColumnsChanged"/> gate.</summary>
+        public static PropertyEditResult ApplyVendorGridColumnsEdit(string designerFilePath, string ownerId, IReadOnlyList<VendorGridColumnItem> columns, string? sourceText = null)
+        {
+            string src;
+            Encoding encoding;
+            if (sourceText != null) { src = sourceText; encoding = new UTF8Encoding(false); }
+            else { (encoding, src) = ReadWithEncoding(designerFilePath); }
+
+            var edit = DesignerVendorGridColumnEditor.SetColumns(src, ownerId, columns);
+            if (edit.Mode == EditMode.Failed)
+                return new PropertyEditResult { Mode = EditMode.Failed, Encoding = encoding, Reason = edit.Reason };
+
+            bool parseOk = !CSharpSyntaxTree.ParseText(edit.NewText).GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error);
+            bool minimal = DesignerVendorGridColumnEditor.OnlyColumnsChanged(src, edit.NewText, ownerId);
             bool safe = parseOk && minimal;
 
             return new PropertyEditResult
@@ -4554,7 +4631,11 @@ namespace WinFormsDesigner.Engine
                     }
                     catch (Exception ex)
                     {
-                        unrep.Add(stmt.ToString().Trim() + "  [" + ex.GetType().Name + ": " + ex.Message + "]");
+                        // A constructor's own exception, not reflection's wrapper around it: a missing native library or
+                        // a license gate is then named for what it is.
+                        var shown = ex;
+                        while (shown is TargetInvocationException { InnerException: { } inner }) shown = inner;
+                        unrep.Add(stmt.ToString().Trim() + "  [" + shown.GetType().Name + ": " + shown.Message + "]");
                     }
                 }
             }

@@ -525,6 +525,10 @@ namespace WinFormsDesigner.Engine.Net48
         /// divergence lock was descoped). A new LiveInstanceId on the SAME LiveBuildId is a reload of the same stale
         /// build; a new LiveBuildId is a genuine rebuild. See LiveDesign.</summary>
         public string LiveBuildId { get; set; } = "";
+        /// <summary>Set, with no picture, when the render waited on a window a component opened on the engine's hidden
+        /// desktop (a vendor's trial or licence notice, a message box): the window's title. The engine's designer thread
+        /// stays blocked, so the host restarts the engine.</summary>
+        public string BlockedByWindow { get; set; } = "";
         public byte[] Png { get; set; } = Array.Empty<byte>();
         /// <summary>True when Png contains only one unchanged-geometry control rather than the full frame.</summary>
         public bool IsPatch { get; set; }

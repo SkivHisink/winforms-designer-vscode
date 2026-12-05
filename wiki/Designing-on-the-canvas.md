@@ -168,8 +168,9 @@ is selected or the selection contains a locked control.
 
 ## Adding, duplicating, clipboard and delete
 
-Drag an item from the **Toolbox** onto the canvas and it is added to the container under the cursor at that point —
-see [Creating forms and controls](Creating-forms-and-controls). Double-clicking a control creates or opens its
+Click an item in the **Toolbox**, then click or draw on the canvas, and it is added to the container under the
+cursor at that point (dragging it onto the canvas works too while you hold Shift) — see
+[Creating forms and controls](Creating-forms-and-controls). Double-clicking a control creates or opens its
 default event handler — see [Events and code](Events-and-code).
 
 | Gesture | What happens |

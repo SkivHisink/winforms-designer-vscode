@@ -182,6 +182,35 @@ namespace WinFormsDesigner.Engine
             }
         }
 
+        /// <summary>
+        /// The Font expression <paramref name="fontExpression"/> (as <see cref="ToExpression"/> writes it, which never
+        /// carries GDI arguments) rebuilt with <paramref name="gdiCharSet"/> and <paramref name="gdiVerticalFont"/>, the
+        /// way FontConverter describes such a font: the five- or six-argument constructor. Null when the expression is
+        /// not a Font this evaluator reads, when it already names its own GDI arguments, or when the rebuilt font would
+        /// not keep the family.
+        /// </summary>
+        internal static string? WithGdiArguments(string fontExpression, byte gdiCharSet, bool gdiVerticalFont)
+        {
+            try
+            {
+                var expr = SyntaxFactory.ParseExpression(fontExpression);
+                if (expr.ContainsDiagnostics || expr is not ObjectCreationExpressionSyntax { ArgumentList.Arguments.Count: <= 4 }) return null;
+                if (EvalValue(expr, typeof(Font)) is not Font plain || plain.GdiCharSet != 1 || plain.GdiVerticalFont) return null;
+                // GDI+ substitutes an uninstalled family; rebuilding from the substitute would write another family.
+                string? requested = RequestedFontFamily(expr);
+                if (requested != null && requested.Length > 0 && !string.Equals(plain.Name, requested, StringComparison.OrdinalIgnoreCase))
+                    return null;
+                using var font = new Font(plain.Name, plain.Size, plain.Style, plain.Unit, gdiCharSet, gdiVerticalFont);
+                if (!string.Equals(font.Name, plain.Name, StringComparison.Ordinal)
+                    || font.GdiCharSet != gdiCharSet || font.GdiVerticalFont != gdiVerticalFont) return null;
+                var converter = TypeDescriptor.GetConverter(typeof(Font));
+                if (converter.ConvertTo(font, typeof(InstanceDescriptor)) is not InstanceDescriptor id || id.MemberInfo == null) return null;
+                var built = BuildExpression(id);
+                return built == null ? null : GenerateExpression(built);
+            }
+            catch { return null; }
+        }
+
         // ---- bounded framework-value evaluator (Color/Font only; no userAsms, no side-effecting members) ----
 
         private static readonly HashSet<string> ColorReadTypes = new(StringComparer.Ordinal)
@@ -313,6 +342,7 @@ namespace WinFormsDesigner.Engine
             if (expr is not ObjectCreationExpressionSyntax oc || oc.ArgumentList == null || oc.ArgumentList.Arguments.Count == 0)
                 return null;
             var a0 = oc.ArgumentList.Arguments[0].Expression;
+            while (a0 is ParenthesizedExpressionSyntax parenthesized) a0 = parenthesized.Expression; // evaluated the same way
             if (a0 is LiteralExpressionSyntax lit && lit.IsKind(SyntaxKind.StringLiteralExpression))
                 return lit.Token.ValueText;
             if (a0 is ObjectCreationExpressionSyntax nested && nested.ArgumentList is { Arguments.Count: > 0 }

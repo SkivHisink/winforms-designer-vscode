@@ -53,6 +53,8 @@
   "command.inspectAdapterPackage": "WinForms: Adapterpaket untersuchen…",
   "command.enableAdapterDevelopment": "WinForms: Lokale Adapterentwicklung aktivieren…",
   "command.disableAdapter": "WinForms: Adapter deaktivieren…",
+  "command.restoreAdapterVersion": "WinForms: Früher aktivierte Adapterversion wiederherstellen…",
+  "command.listAdapters": "WinForms: Adapterstatus anzeigen",
   "command.invokeAdapterAction": "WinForms: Adapteraktion ausführen…",
   "command.editAdapterProperty": "WinForms: Eigenschaft mit Adapter bearbeiten…",
   "command.inspectHostedServices": "WinForms: Gehostete Dienste untersuchen",

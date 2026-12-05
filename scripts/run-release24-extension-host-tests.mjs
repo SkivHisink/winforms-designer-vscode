@@ -159,6 +159,7 @@ try {
   }
   const packages = { action: 'adapters/action/adapter-package.json', editor: 'adapters/editor/adapter-package.json',
     changed: packageCopy('changed-entry'), revoked: packageCopy('revoked'),
+    cycleModern: packageCopy('cycle-modern'), cycleNet48: packageCopy('cycle-net48'),
     incomplete: packageCopy('incomplete-services', manifest => { manifest.requiredServices = ['serialization.native-graph']; }),
     wrongResult: packageCopy('wrong-result', (manifest, directory) => {
       const entrypoint = path.join(directory, manifest.execution.entrypoint);
@@ -245,7 +246,7 @@ exports.activate = async function() {
     });
     const report = JSON.parse(fs.readFileSync(path.join(workspacePath, `.release24-${phase}-results.json`), 'utf8'));
     phases.push(report);
-    const expected = phase === 'setup' ? 6 : 24;
+    const expected = phase === 'setup' ? 6 : 26;
     if (report.failed !== 0 || report.expectedScenarioCount !== expected || report.scenarios.length !== expected
       || report.scenarios.some(row => row.passed !== true) || new Set(report.scenarios.map(row => row.id)).size !== expected) {
       throw new Error(`Release 2.3 (R24) ${phase} scenario ledger is incomplete.`);
@@ -256,7 +257,7 @@ exports.activate = async function() {
   for (const [file, expected] of Object.entries(testedBuild.sha256)) if (sha(path.join(repo, file)) !== expected)
     throw new Error(`Release input changed while acceptance ran: ${file}`);
   succeeded = true;
-  console.log(`Release 2.3 (R24) Extension Host: 30 passed across two real launches (VS Code ${phases[1].vscodeVersion}).`);
+  console.log(`Release 2.3 (R24) Extension Host: 32 passed across two real launches (VS Code ${phases[1].vscodeVersion}).`);
 } finally {
   for (const phase of ['setup', 'restore']) {
     const file = path.join(workspacePath, `.release24-${phase}-results.json`);
@@ -265,7 +266,7 @@ exports.activate = async function() {
   const destination = path.resolve(process.env.WFD_RELEASE24_EVIDENCE_FILE ?? path.join(cachePath, `release24-host-${version}.json`));
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.writeFileSync(destination, `${JSON.stringify({ suite: 'release24-extension-host', passed: succeeded,
-    expectedScenarioCount: 30, realVSCodeLaunches, testedBuild, independentSample, workspaceGrantPersistence, phases,
+    expectedScenarioCount: 32, realVSCodeLaunches, testedBuild, independentSample, workspaceGrantPersistence, phases,
     publicApiBoundary: 'Published SDK packages built in a checkout without extension sources; public VS Code commands only, no private extension test API.' }, null, 2)}\n`);
   console.log(`Release 2.3 (R24) evidence: ${destination}`);
   if (succeeded) {

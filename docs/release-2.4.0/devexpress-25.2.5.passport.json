@@ -1,0 +1,2763 @@
+{
+  "schema": "winforms-designer.vendor-passport",
+  "schemaVersion": 1,
+  "cohort": {
+    "vendor": "DevExpress",
+    "product": "WinForms Controls for .NET Framework",
+    "version": "25.2.5"
+  },
+  "runtime": {
+    "framework": ".NET Framework 4.8",
+    "engine": "net48",
+    "processArchitecture": "x64"
+  },
+  "source": "Installed suite: Components/Bin/Framework",
+  "assemblies": [
+    {
+      "name": "DevExpress.BonusSkins.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "c21cb1c06839c327d1562e042948b5038a442c66b37c0d757cda85086638fa93",
+      "references": [
+        "DevExpress.Utils.v25.2",
+        "mscorlib"
+      ],
+      "componentTypes": 0,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.Data.Desktop.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "e52a2a5c82a3043230d9bd21bb4c50c663a941ec88d80db4c0613f5755919dfa",
+      "references": [
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "System",
+        "System.Configuration",
+        "System.Core",
+        "System.Data",
+        "System.Drawing",
+        "System.Windows.Forms",
+        "System.Xml",
+        "mscorlib"
+      ],
+      "componentTypes": 14,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.Data.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "cbc5f522a308f2a14036ead2cfd37695330c4d9d91528c90e05dd055d74a05d8",
+      "references": [
+        "System",
+        "System.ComponentModel.DataAnnotations",
+        "System.Configuration",
+        "System.Core",
+        "System.Data",
+        "System.Data.Entity",
+        "System.Data.Linq",
+        "System.Drawing",
+        "System.Net.Http",
+        "System.Runtime.Serialization",
+        "System.Transactions",
+        "System.Xml",
+        "System.Xml.Linq",
+        "mscorlib"
+      ],
+      "componentTypes": 13,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.Drawing.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "7f4c0b0fca642338fe484fcec45892b83a1a7c2f93747cbf939323a34d9b44b9",
+      "references": [
+        "DevExpress.Data.v25.2",
+        "System",
+        "System.Core",
+        "System.Drawing",
+        "System.Xml",
+        "mscorlib"
+      ],
+      "componentTypes": 0,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.Images.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "5442475c1f67191cd88cf603d427670cacb090cb56a9faab2c77939a719001eb",
+      "references": [
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "System",
+        "System.Core",
+        "System.Drawing",
+        "mscorlib"
+      ],
+      "componentTypes": 0,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.Printing.v25.2.Core",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "40cd42a55de3fe33c28ef291b65d9b091191456926c88b52331335a812187fb9",
+      "references": [
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "DevExpress.Pdf.v25.2.Core",
+        "DevExpress.Pdf.v25.2.Drawing",
+        "System",
+        "System.ComponentModel.DataAnnotations",
+        "System.Core",
+        "System.Data",
+        "System.Drawing",
+        "System.Runtime.Serialization",
+        "System.ServiceModel",
+        "System.Windows.Forms",
+        "System.Xml",
+        "System.Xml.Linq",
+        "mscorlib"
+      ],
+      "componentTypes": 14,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.Utils.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "bf74048bd4bd8b83b63706e9f7e86b0ab78d04f2b1a93168608a15ed8fc47315",
+      "references": [
+        "DevExpress.Data.Desktop.v25.2",
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "DevExpress.Printing.v25.2.Core",
+        "PresentationCore",
+        "System",
+        "System.ComponentModel.DataAnnotations",
+        "System.Core",
+        "System.Data",
+        "System.Drawing",
+        "System.Runtime.Remoting",
+        "System.Windows.Forms",
+        "System.Xml",
+        "WindowsBase",
+        "mscorlib"
+      ],
+      "componentTypes": 132,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.XtraBars.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "7e37975b569658b9f29dfc136baa80b5ca2deaa3195e476b7ec77bfe7c42f75e",
+      "references": [
+        "DevExpress.Data.Desktop.v25.2",
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "System",
+        "System.Core",
+        "System.Drawing",
+        "System.Windows.Forms",
+        "System.Xml",
+        "mscorlib"
+      ],
+      "componentTypes": 368,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.XtraEditors.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "a41d738f8cfb3d7ba1ceb94d0b98c50e05cb75fa8361be12dc979b331405aea6",
+      "references": [
+        "DevExpress.Data.Desktop.v25.2",
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "DevExpress.Printing.v25.2.Core",
+        "DevExpress.Sparkline.v25.2.Core",
+        "DevExpress.Utils.v25.2",
+        "System",
+        "System.ComponentModel.DataAnnotations",
+        "System.Core",
+        "System.Data",
+        "System.Data.Linq",
+        "System.Drawing",
+        "System.Windows.Forms",
+        "System.Xml",
+        "mscorlib"
+      ],
+      "componentTypes": 430,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.XtraGrid.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "011a18b1c5cda67b17824cc0eb9318d5574abfcb60cbba6381d972c96517bc43",
+      "references": [
+        "DevExpress.Data.Desktop.v25.2",
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "DevExpress.Printing.v25.2.Core",
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraLayout.v25.2",
+        "DevExpress.XtraPrinting.v25.2",
+        "System",
+        "System.Core",
+        "System.Data",
+        "System.Drawing",
+        "System.Windows.Forms",
+        "mscorlib"
+      ],
+      "componentTypes": 79,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.XtraLayout.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "21371e27c97c60b541b2dad3d753574c5b64f93745cd580e37ebbb8654ed2d0f",
+      "references": [
+        "DevExpress.Data.Desktop.v25.2",
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "DevExpress.Printing.v25.2.Core",
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "System",
+        "System.Core",
+        "System.Data",
+        "System.Drawing",
+        "System.Windows.Forms",
+        "System.Xml",
+        "mscorlib"
+      ],
+      "componentTypes": 137,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.XtraPrinting.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "1a98bc0e81d401b500721a10e52a062bea6933bbbe6127f6bfd1cca5e065adc2",
+      "references": [
+        "DevExpress.Data.Desktop.v25.2",
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "DevExpress.Printing.v25.2.Core",
+        "DevExpress.RichEdit.v25.2.Core",
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraLayout.v25.2",
+        "DevExpress.XtraTreeList.v25.2",
+        "System",
+        "System.Core",
+        "System.Data",
+        "System.Drawing",
+        "System.Windows.Forms",
+        "mscorlib"
+      ],
+      "componentTypes": 98,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    },
+    {
+      "name": "DevExpress.XtraTreeList.v25.2",
+      "version": "25.2.5.0",
+      "fileVersion": "25.2.5.0",
+      "publicKeyToken": "b88d1754d700e49a",
+      "processorArchitecture": "MSIL",
+      "sha256": "e5999f57a047326961d2a0db0a3afe96977ae2b1781e28f1fead45fb15e22675",
+      "references": [
+        "DevExpress.Data.Desktop.v25.2",
+        "DevExpress.Data.v25.2",
+        "DevExpress.Drawing.v25.2",
+        "DevExpress.Printing.v25.2.Core",
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraLayout.v25.2",
+        "System",
+        "System.Core",
+        "System.Data",
+        "System.Drawing",
+        "System.Windows.Forms",
+        "System.Xml",
+        "mscorlib"
+      ],
+      "componentTypes": 25,
+      "licensedComponentTypes": 0,
+      "unreadableTypes": 0
+    }
+  ],
+  "editors": [
+    {
+      "type": "DevExpress.Design.InstantFeedbackSourceCriteriaEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.InstantFeedbackSourceDefaultSortingEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 5,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.InstantFeedbackSourceKeyExpressionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 4,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.ODataServerModeSourcePropertiesEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.RealTimeSourcePropertiesEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.ServerModeSourceCriteriaEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.ServerModeSourceDefaultSortingEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 5,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.ServerModeSourceKeyExpressionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 4,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.UnboundSourcePropertiesEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Controls.ControlPresenterEditor, DevExpress.Utils.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.DXCollectionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.DXCollectionEditorBase, DevExpress.XtraEditors.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 23,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraPrinting.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.DXImageEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 61,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraLayout.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.DXInstantUpdateCollectionEditor, DevExpress.XtraEditors.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 4,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.FilterUITypeEditor, DevExpress.XtraLayout.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.ImageIndexesEditor, DevExpress.Utils.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 22,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraLayout.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.ImageOptionsSimpleEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.RepositoryItemInvokeAllPropertiesUITypeEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.SvgImageBoxEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.SvgImageEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 3,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.SvgImageInfoCollectionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.Taskbar.JumpListCategoryCollectionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.Taskbar.JumpListItemChangeFile, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.Taskbar.JumpListTaskCollectionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.Taskbar.ThumbnailButtonCollectionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.TransitionCollectionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.UniversalImageInfoCollectionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Editors.AttributesEditor, DevExpress.Utils.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 15,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Editors.DateUIObjectEditor, DevExpress.Data.Desktop.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 3,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Editors.UIObjectEditor, DevExpress.Data.Desktop.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 47,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraLayout.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.BarShortcutEditor, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.NavigationBarItemCollectionEditor, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.NavigationPageBaseCollectionEditor, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.RepositoryEditEditor, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileElementsEditor, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.ToastNotificationCollectionEditor, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.WindowsUIButtonCollectionEditor, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Docking.Design.CustomHeaderButtonCollectionEditor, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 3,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.BarCodeDataEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ButtonsPanelControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ChartRangeControlClientPaletteTypeEditor, DevExpress.XtraEditors.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.CustomColorArrayCollectionEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.DirectXFormHtmlContentEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.EditorButtonShortcutEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ExpressionEditorBase, DevExpress.XtraEditors.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.GroupBoxButtonCollectionEditor, DevExpress.Design.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.HtmlContentControlEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.HtmlContentEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 10,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.HtmlFormBaseContentEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.HtmlTemplateCollectionEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 8,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.KeyMemberEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.MaskDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.MaskSettingsDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 7,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.RepositoryItemsEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SimpleContextItemCollectionUITypeEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SparklineViewEditor, DevExpress.XtraEditors.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ToolTipContainerUITypeEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 20,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2",
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ToolTipHtmlContentEditor, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Blending.UIAlphaStyleEditor, DevExpress.XtraGrid.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.ColumnEditEditor, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridColumnNameEditor, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 4,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridLookUpViewEditor, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.Design.LayoutEditRepositoryItemUITypeEditor, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.DocumentSourceEditor, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.LinkItemsEditor, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.PageHeaderFooterEditor, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.PrintableLinkEditor, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.ComponentModel.ComponentEditor, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.ReportSourceEditor, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.RichTextEditor, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.SelectAreaEditor, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrintingLinks.Design.LinkSelectionEditor, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraReports.Design.ParameterValueSourceSettingsEditor, DevExpress.Utils.v25.2.UI",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Blending.UIAlphaStyleEditor, DevExpress.XtraTreeList.v25.2",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.ColumnEditEditor, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.NodesEditor, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.TreeListLookUpEditor, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "System.ComponentModel.Design.MultilineStringEditor, System.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 12,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core",
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "System.Windows.Forms.Design.DataMemberFieldEditor, System.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 13,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "System.Windows.Forms.Design.DataMemberListEditor, System.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 5,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2",
+        "DevExpress.XtraGrid.v25.2",
+        "DevExpress.XtraLayout.v25.2",
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "System.Windows.Forms.Design.StringArrayEditor, System.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "System.Windows.Forms.Design.StringCollectionEditor, System.Design",
+      "baseType": "System.Drawing.Design.UITypeEditor, System.Drawing",
+      "uses": 5,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2",
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    }
+  ],
+  "designers": [
+    {
+      "type": "DevExpress.Design.InstantFeedbackSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 3,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.ODataServerModeSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.PLinqInstantFeedbackSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.PLinqServerModeSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.RealtimeSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.ServerModeSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 3,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.UnboundSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Design.VirtualServerModeSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Data.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.LookAndFeel.Design.DefaultLookAndFeelDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.LookAndFeel.Design.ProjectSettingsLookAndFeelInitializerDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Behavior.Design.BehaviorManagerDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.AdornerUIManagerDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.BaseComponentDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.ComparativeSourceDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Data.Desktop.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.DPIAwareImageCollectionDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.DirectXContainerDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.DirectXFormDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IRootDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.FilteringUIContextDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.FlyoutPanelDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.HtmlFormBaseDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IRootDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.HtmlTemplateCollectionDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.ImageCollectionDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.SharedImageCollectionDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.StackPanelDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.SvgImageBoxDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.SvgImageCollectionDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.TablePanelDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.Taskbar.TaskbarAssistantDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.ToolTipControllerDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.TransitionManagerDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.UniversalImageCollectionDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.WorkspaceManagerDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.Design.XtraScrollableControlDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.Utils.MVVM.Design.MVVMContextDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.AlertControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.AppPopupMenuDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.BarAndDockingControllerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.BarDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.BarDockControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.BarItemDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.BarManagerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.BarSubItemDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.DocumentDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.DocumentManagerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.FluentDesignSystem.FluentDesignFormControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.FormAssistantDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.NavigationFrameDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.NavigationPageDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.NavigationPaneDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.OfficeNavigationBarDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.PopupControlContainerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.PopupMenuDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.RadialMenuDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.StandaloneBarDockControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TabFormControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TabPaneDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileBarDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileBarGroupDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileBarItemDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileContainerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileGroupDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileItemDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileNavCategoryDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileNavItemDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.TileNavPaneDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.ToastNotificationsManagerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.WindowsUIButtonPanelControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Design.XtraTabbedMdiManagerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Docking.Design.AutoHideContainerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Docking.Design.ContainerControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Docking.Design.DockManagerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Docking.Design.DockPanelDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Navigation.Design.AccordionContentContainerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Navigation.Design.AccordionControlComponentDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Navigation.Design.AccordionControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Navigation.Design.AccordionControlElementDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.BackstageViewControlClientDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.BackstageViewControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.BackstageViewItemDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.BackstageViewManagerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.GalleryControlClientDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.GalleryControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RecentControlContentContainerDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RecentControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RecentControlPanelDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RecentTextGlyphItemDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RibbonControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RibbonGalleryBarItemDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RibbonGalleryDropDownDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RibbonMiniToolbarDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RibbonPageCategoryDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RibbonPageDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RibbonPageGroupDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.Ribbon.Design.RibbonStatusBarDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraBars.ToolbarForm.Design.ToolbarFormControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraDataLayout.DesignTime.DataLayoutDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.BarCodeControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.BaseEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.BaseListBoxDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.BaseRepositoryItemDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.BaseSpinEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.BlobEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.BreadCrumbDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ButtonEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.CalcEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.CalendarControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.CameraControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.CheckEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.CheckedComboBoxEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ComboBoxEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.DXValidationProviderDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.DateEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.DateTimeOffsetEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.DropDownButtonDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.FilterControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.FontEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.GroupDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.HtmlButtonBaseDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.HtmlContentControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.HtmlContentPopupDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.HyperLinkEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ImageComboBoxEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ImageEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ImageSliderDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.LabelControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.LookUpEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.MemoEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.MemoExEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.NavigatorBaseDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.PersistentRepositoryDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.PictureEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.PopupContainerControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.PopupContainerEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.PopupGalleryEditDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ProgressPanelDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.RadioGroupDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.RangeControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.RatingControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.RoundedSkinPanelDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SearchControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SeparatorControlDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SidePanelDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SimpleButtonDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SparklineEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SparklineRepositoryItemDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SplitContainerControlDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.SplitGroupPanelDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.StepProgressBarDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.StepProgressBarItemDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.StyleControllerDesigner, DevExpress.Design.v25.2",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.TextEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.TimeEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.TimeSpanEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ToggleSwitchDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.TokenEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ToolTipControllerDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.TrackBarDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Design.ZoomTrackBarDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraEditors.Filtering.Design.FilterUIEditorContainerEditDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.BandedGridViewDesignTimeDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.BaseViewDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.ColumnViewDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridBandDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridColumnDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridControlDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridLookUpEditBaseDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridLookUpEditRepositoryItemDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 2,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridSplitContainerDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.GridViewComponentDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.LayoutViewDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.LayoutViewFieldDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.TileViewComponentDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.WinExplorerViewComponentDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraGrid.Design.XtraGridBlendingDesigner, DevExpress.XtraGrid.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraGrid.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.ButtonsPanelDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.CustomizationPropertyGridDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.Design.UserCustomizationFormDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IRootDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.DesignTime.LayoutControlDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.DesignTime.LayoutControlGroupDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.DesignTime.LayoutControlItemDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.DesignTime.LayoutConverterDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.DesignTime.LayoutEditItemDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.DesignTime.TabbedGroupDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.HiddenItemsListDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraLayout.LayoutTreeViewDesigner, DevExpress.XtraLayout.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraLayout.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.PrintBarManagerDesigner, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.PrintControlDesigner, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.PrintRibbonControllerDesigner, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.PrintingSystemDesigner, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraPrinting.Design.RemoteDocumentSourceDesigner, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraReports.Design.ParameterDesigner, DevExpress.XtraReports.v25.2.Extensions",
+      "baseType": "",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraReports.Design.RangeBoundaryParameterDesigner, DevExpress.XtraReports.v25.2.Extensions",
+      "baseType": "",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Printing.v25.2.Core"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraReports.Design.RibbonReportDesignerBootstrap, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraReports.Design.StandardReportDesignerBootstrap, DevExpress.XtraPrinting.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraPrinting.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraSplashScreen.Design.SplashScreenManagerDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTab.Design.XtraTabControlDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTab.Design.XtraTabPageDesigner, DevExpress.XtraEditors.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraEditors.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraToolbox.Design.ToolboxControlDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraToolbox.Design.ToolboxElementDesigner, DevExpress.XtraBars.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraBars.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.TreeListBandDesigner, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.TreeListColumnDesigner, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.TreeListDesigner, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.TreeListLookUpEditDesigner, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.TreeListLookUpEditRepositoryItemDesigner, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "DevExpress.XtraTreeList.Design.XtraTreeListBlendingDesigner, DevExpress.XtraTreeList.v25.2.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.XtraTreeList.v25.2"
+      ]
+    },
+    {
+      "type": "System.Windows.Forms.Design.PanelDesigner, System.Design",
+      "baseType": "System.ComponentModel.Design.IDesigner, System",
+      "uses": 1,
+      "declaredIn": [
+        "DevExpress.Utils.v25.2"
+      ]
+    }
+  ],
+  "licenseProviders": [],
+  "requiredServices": [],
+  "editorKinds": [
+    "String property in the Properties grid (LabelControl.Text, SimpleButton.Text), written source-first",
+    "XtraTabControl.TabPages collection, the product's page editor (list, reorder)",
+    "GridView.Columns collection, the product's vendor grid column editor (list, reorder, rename, width, add)",
+    "Add Tab Page, the product action the vendor's verb maps to"
+  ],
+  "knownExceptions": [
+    {
+      "id": "vendor-designers-not-run",
+      "status": "measured",
+      "summary": "The acceptance workflow needs none of the suite's designer services: its designers, designer actions and UITypeEditors are not run. Each vendor verb with a source-first equivalent runs the product's own path; the others are shown disabled."
+    },
+    {
+      "id": "global-assembly-cache",
+      "status": "measured",
+      "summary": "The installer registers the cohort in the global assembly cache. The .NET Framework engine resolves these strong-named assemblies from there before the project output, so an assembly missing from the output does not fail a render on a machine with the suite installed."
+    },
+    {
+      "id": "failing-derived-control",
+      "status": "measured",
+      "summary": "A TextEdit subclass whose constructor throws renders as a partial preview: the control is a placeholder, the exception is named, and another open form stays complete and editable."
+    },
+    {
+      "id": "trial-notice-blocks-first-render",
+      "status": "measured",
+      "summary": "With the reference machine's expired 25.2 trial, the suite shows its About notice every 30 minutes, on its first use in a process (HKCU\\Software\\DevExpress\\Components\\LastAboutShownTime). Inside the engine the notice, titled 'About DevExpress', opens on the hidden render desktop and blocks that render (no answer within 90 seconds in one run). The engine names it after 12 seconds, the designer restarts the engine, and the next open renders in 3 to 4 seconds."
+    },
+    {
+      "id": "visual-studio-trial-banner",
+      "status": "measured",
+      "summary": "Visual Studio 18.7 loaded the form in its designer with the suite's expired-trial banner for 25.2.5 on the reference machine; the engine rendered and edited the same form."
+    },
+    {
+      "id": "license-metadata",
+      "status": "measured",
+      "summary": "No component type of the cohort declares LicenseProviderAttribute. The suite licenses through its own registration, which metadata cannot show; the designer reports a license failure only when a constructor raises LicenseException."
+    },
+    {
+      "id": "design-time-assemblies",
+      "status": "measured",
+      "summary": "Many property editors the cohort names live in DevExpress.Design.v25.2, a design-time assembly installed with the suite outside the runtime folder. They are not part of this runtime cohort."
+    }
+  ],
+  "referenceEnvironment": {
+    "os": "Windows_NT 10.0.26100 x64",
+    "node": "24.14.0",
+    "dotnetSdk": "10.0.301",
+    "visualStudio": [
+      {
+        "displayName": "Visual Studio Enterprise 2019",
+        "version": "16.11.33130.400"
+      },
+      {
+        "displayName": "Visual Studio Enterprise 2022",
+        "version": "17.14.36717.8"
+      },
+      {
+        "displayName": "Visual Studio Enterprise 2026",
+        "version": "18.7.11911.148"
+      }
+    ],
+    "product": {
+      "extension": "2.4.0",
+      "net48EngineSha256": "c82b4c3b059ea64a5ca576b8bd53fce8830f94d9085a3865358dd60aa007b4e9"
+    }
+  }
+}

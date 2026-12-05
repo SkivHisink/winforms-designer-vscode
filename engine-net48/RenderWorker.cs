@@ -145,6 +145,50 @@ namespace WinFormsDesigner.Engine.Net48
 
         private readonly StaDispatcher _sta = new StaDispatcher();
 
+        public RenderWorker()
+        {
+            _sta.BlockingWindowProbe = BlockingWindow;
+            // A blocked designer thread never frees itself, and every later call would fail behind it. The call that
+            // found the window has answered by now; leave so the host starts a clean engine for the next request.
+            _sta.Blocked = window => _blockedExit = new System.Threading.Timer(_ =>
+            {
+                Console.Error.WriteLine("[engine:net48] exiting: the designer thread is blocked by a window a component opened: " + window);
+                Environment.Exit(3);
+            }, null, 2000, System.Threading.Timeout.Infinite);
+        }
+
+        /// <summary>Kept so the exit timer is not collected before it fires.</summary>
+        private static System.Threading.Timer? _blockedExit;
+
+        /// <summary>The modal windows the STA thread shows that are not this engine's own previews, or null — what a call
+        /// that runs too long is waiting on. A modeless window (a splash screen, a docking panel) waits for nothing and
+        /// is not reported. While the realize's own rescue is armed (<see cref="ShowRealizing"/>), it gets its turn.</summary>
+        private string? BlockingWindow()
+        {
+            if (DateTime.UtcNow.Ticks < Interlocked.Read(ref _rescueArmedUntilTicks)) return null;
+            IntPtr[] ours;
+            lock (_hostWindowsGate) { ours = new IntPtr[_hostWindows.Count]; _hostWindows.CopyTo(ours); }
+            var modal = new List<string>();
+            foreach (var window in RenderDesktop.StrayWindowInfo(ours, _sta.ThreadId))
+            {
+                string title = window.Value[0].Trim(), windowClass = window.Value[1];
+                if (windowClass != "#32770" && !IsModalForm(window.Key)) continue;
+                modal.Add(title.Length > 0 ? title : "(" + windowClass + ")");
+            }
+            return modal.Count > 0 ? string.Join(", ", modal.ToArray()) : null;
+        }
+
+        /// <summary>A Form shown with ShowDialog. Read from another thread: FromHandle is a locked table lookup and Modal a
+        /// state bit, neither touches the window.</summary>
+        private static bool IsModalForm(IntPtr hwnd)
+        {
+            try { return Control.FromHandle(hwnd) is Form form && form.Modal; }
+            catch { return false; }
+        }
+
+        /// <summary>Until when (UTC ticks) a realize's modal rescue may still close a design-time window itself.</summary>
+        private static long _rescueArmedUntilTicks;
+
         // Integer DPI capture scale for the picture (1 = logical, 2 = 4K@200%…). Set by the full-render entry points and
         // reused by every Snapshot (incl. live-op re-renders) so the whole session matches the display's ratio.
         private int _renderScale = 1;
@@ -1250,18 +1294,25 @@ namespace WinFormsDesigner.Engine.Net48
             // so a preview registered only after Show returned would be missing from the rescue's snapshot and be
             // closed as if it were the stray window. Touching Handle realizes the window without making it visible.
             RegisterHostWindow(form);
-            using (var rescue = new System.Threading.Timer(_ =>
+            // The blocked-window watchdog (StaDispatcher) waits while this rescue can still act, plus a moment for the
+            // closed window to let Show return.
+            Interlocked.Exchange(ref _rescueArmedUntilTicks, DateTime.UtcNow.AddMilliseconds(ModalRescueMs + 2000).Ticks);
+            try
             {
-                IntPtr[] ours;
-                lock (_hostWindowsGate) { ours = new IntPtr[_hostWindows.Count]; _hostWindows.CopyTo(ours); }
-                var closed = RenderDesktop.CloseStrayWindows(ours, renderThreadId);
-                if (closed.Count > 0)
-                    Console.Error.WriteLine("[engine:net48] a window the form opened at design time was blocking the preview — asked it to close: "
-                        + string.Join(", ", closed.ToArray()));
-            }, null, ModalRescueMs, System.Threading.Timeout.Infinite))
-            {
-                form.Show();
+                using (var rescue = new System.Threading.Timer(_ =>
+                {
+                    IntPtr[] ours;
+                    lock (_hostWindowsGate) { ours = new IntPtr[_hostWindows.Count]; _hostWindows.CopyTo(ours); }
+                    var closed = RenderDesktop.CloseStrayWindows(ours, renderThreadId);
+                    if (closed.Count > 0)
+                        Console.Error.WriteLine("[engine:net48] a window the form opened at design time was blocking the preview — asked it to close: "
+                            + string.Join(", ", closed.ToArray()));
+                }, null, ModalRescueMs, System.Threading.Timeout.Infinite))
+                {
+                    form.Show();
+                }
             }
+            finally { Interlocked.Exchange(ref _rescueArmedUntilTicks, 0); }
         }
 
         /// <summary>Name the windows the form's design-time code opened for itself (a splash screen, a docking panel,
@@ -4843,53 +4894,5 @@ namespace WinFormsDesigner.Engine.Net48
         /// instance failing): the one case the partial interpretation is for. Read inside the render domain only, so it
         /// is deliberately not part of the serialized exception.</summary>
         internal string? ConstructionFailure { get; set; }
-    }
-
-    /// <summary>Runs all WinForms work on one persistent STA thread inside the child domain. Mirrors the net9
-    /// engine's StaDispatcher.</summary>
-    public sealed class StaDispatcher
-    {
-        private readonly System.Collections.Concurrent.BlockingCollection<Action> _queue =
-            new System.Collections.Concurrent.BlockingCollection<Action>();
-
-        public StaDispatcher()
-        {
-            var t = new Thread(Loop) { IsBackground = true, Name = "winforms-net48-sta" };
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-        }
-
-        private void Loop()
-        {
-            // NOTE: this thread does NOT choose its desktop — a thread inherits the PROCESS's, and an STA thread
-            // cannot switch (COM's hidden window makes SetThreadDesktop refuse with ERROR_BUSY; measured). The whole
-            // process is placed on the private render desktop at startup instead — see RenderDesktop.
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            // Never let WinForms answer an exception with its modal ThreadExceptionDialog. A vendor control that
-            // throws inside a WndProc while we pump would otherwise open "Unhandled exception has occurred in your
-            // application" — a MODAL window, so on the render desktop it would block this thread invisibly and wedge
-            // the engine. Letting the exception travel instead surfaces it as a render failure the host can report.
-            try { Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException); } catch { /* already set */ }
-            foreach (var action in _queue.GetConsumingEnumerable()) action();
-        }
-
-        public T Invoke<T>(Func<T> func)
-        {
-            T result = default!;
-            Exception? error = null;
-            using (var done = new ManualResetEventSlim(false))
-            {
-                _queue.Add(() =>
-                {
-                    try { result = func(); }
-                    catch (Exception ex) { error = ex; }
-                    finally { done.Set(); }
-                });
-                done.Wait();
-            }
-            if (error != null) throw error; // preserve the original exception (e.g. LicenseException) for the host
-            return result;
-        }
     }
 }

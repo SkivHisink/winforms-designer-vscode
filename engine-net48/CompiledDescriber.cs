@@ -256,6 +256,8 @@ namespace WinFormsDesigner.Engine.Net48
         {
             { "System.Windows.Forms.ListView+ColumnHeaderCollection", "System.Windows.Forms.ColumnHeader" },
             { "System.Windows.Forms.DataGridViewColumnCollection", "System.Windows.Forms.DataGridViewColumn" },
+            // DevExpress GridView.Columns: the vendor grid's column editor (DesignerVendorGridColumnEditor) edits the source.
+            { "DevExpress.XtraGrid.Columns.GridColumnCollection", "DevExpress.XtraGrid.Columns.GridColumn" },
             { "System.Windows.Forms.TreeNodeCollection", "System.Windows.Forms.TreeNode" },
             { "System.Windows.Forms.ControlBindingsCollection", "System.Windows.Forms.Binding" },
             // MenuStrip/ToolStrip.Items + ToolStripMenuItem.DropDownItems (all ToolStripItemCollection) — parity with net9.

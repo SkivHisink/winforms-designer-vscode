@@ -1962,6 +1962,167 @@ public sealed class SimplifiedDesignerStyleTests
         Assert.False(File.Exists(target));
     }
 
+    // ------------------------------------------------------------------ project resources ---------------------------
+
+    // What ResXFileCodeGenerator writes: the class and its properties are internal.
+    private const string InternalResourcesDesigner = """
+        namespace WfdTest.Properties {
+          internal class Resources {
+            private static global::System.Resources.ResourceManager resourceMan;
+            private static global::System.Globalization.CultureInfo resourceCulture;
+            internal static global::System.Resources.ResourceManager ResourceManager {
+              get {
+                if (object.ReferenceEquals(resourceMan, null)) {
+                  global::System.Resources.ResourceManager temp = new global::System.Resources.ResourceManager("WfdTest.Properties.Resources", typeof(Resources).Assembly);
+                  resourceMan = temp;
+                }
+                return resourceMan;
+              }
+            }
+            internal static global::System.Drawing.Bitmap Logo {
+              get {
+                object obj = ResourceManager.GetObject("Logo", resourceCulture);
+                return ((global::System.Drawing.Bitmap)(obj));
+              }
+            }
+            internal static global::System.Drawing.Bitmap Other {
+              get {
+                object obj = ResourceManager.GetObject("Other", resourceCulture);
+                return ((global::System.Drawing.Bitmap)(obj));
+              }
+            }
+          }
+        }
+        """;
+
+    private const string ProjectResourcesResx = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <root>
+          <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+          <resheader name="version"><value>2.0</value></resheader>
+          <data name="Logo" type="System.Drawing.Bitmap, System.Drawing.Common" mimetype="application/x-microsoft.net.object.bytearray.base64">
+            <value>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=</value>
+          </data>
+          <data name="Other" type="System.Drawing.Bitmap, System.Drawing.Common" mimetype="application/x-microsoft.net.object.bytearray.base64">
+            <value>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=</value>
+          </data>
+        </root>
+        """;
+
+    private const string ResourceImageDesigner = """
+        namespace WfdTest;
+        partial class Form1 {
+            private void InitializeComponent() {
+                button1 = new Button();
+                button1.Image = Properties.Resources.NAME;
+                Controls.Add(button1);
+            }
+            private Button button1;
+        }
+        """;
+
+    private static TempProject ResourceProject() => new(ModernProject, (GeneratedPath, GeneratedGlobalUsings),
+        ("Properties/Resources.resx", ProjectResourcesResx), ("Properties/Resources.Designer.cs", InternalResourcesDesigner));
+
+    [Fact]
+    public void InternalProjectResource_ByShortName_RendersAsTheBuildConfirms()
+    {
+        using var project = ResourceProject();
+        string designer = ResourceImageDesigner.Replace("NAME", "Logo");
+        project.Build(designer);
+        var layout = project.Render(designer);
+
+        Assert.Empty(layout.Unrepresentable);
+    }
+
+    [Fact]
+    public void InternalProjectResource_TheBuildReadAnother_IsRefused()
+    {
+        using var project = ResourceProject();
+        project.Build(ResourceImageDesigner.Replace("NAME", "Other"));
+        var layout = project.Render(ResourceImageDesigner.Replace("NAME", "Logo"));
+
+        Assert.Contains(layout.Unrepresentable, u => u.Contains("Properties.Resources.Logo", StringComparison.Ordinal)
+            && u.Contains("compiled this statement differently", StringComparison.Ordinal));
+    }
+
+    // ------------------------------------------------------------------ nested edits, mixed spellings ---------------
+
+    // Visual Studio rewrote InitializeComponent in the short style but kept a field declaration written in full.
+    private const string MixedSpellingDesigner = """
+        namespace WfdTest;
+        partial class Form1 {
+            private void InitializeComponent() {
+                btnTest = new CREATED();
+                btnTest.FlatAppearance.BorderSize = 0;
+                btnTest.FlatStyle = FlatStyle.Flat;
+                Controls.Add(btnTest);
+            }
+            private DECLARED btnTest;
+        }
+        """;
+
+    private static string Mixed(string created, string declared) =>
+        MixedSpellingDesigner.Replace("CREATED", created).Replace("DECLARED", declared);
+
+    private static PropertyEditResult SetBorderSize(TempProject project, string designer) =>
+        DesignerRenderer.ApplyNestedPropertyEdit(Path.Combine(project.Dir, "Form1.Designer.cs"), "btnTest",
+            "FlatAppearance.BorderSize", "3", designer);
+
+    [Theory]
+    [InlineData("Button", "System.Windows.Forms.Button")]
+    [InlineData("System.Windows.Forms.Button", "Button")]
+    [InlineData("Button", "global::System.Windows.Forms.Button")]
+    public void NestedEdit_SpellingsTheBuildBindsToOneType_AreAccepted(string created, string declared)
+    {
+        using var project = new TempProject(ModernProject, (GeneratedPath, GeneratedGlobalUsings));
+        string designer = Mixed(created, declared);
+        project.Build(designer);
+
+        var result = SetBorderSize(project, designer);
+
+        Assert.True(result.Safe, result.Reason);
+        Assert.Contains("btnTest.FlatAppearance.BorderSize = 3;", result.NewText);
+    }
+
+    [Fact]
+    public void NestedEdit_AShortNameThatBindsToTheProjectsOwnType_IsRefused()
+    {
+        using var project = new TempProject(ModernProject, (GeneratedPath, GeneratedGlobalUsings),
+            ("Button.cs", "namespace WfdTest;\npublic class Button : System.Windows.Forms.Button { }\n"));
+        string designer = Mixed("Button", "System.Windows.Forms.Button");
+        project.Build(designer);
+
+        var result = SetBorderSize(project, designer);
+
+        Assert.False(result.Safe);
+        Assert.Contains("exact type", result.Reason);
+    }
+
+    [Fact]
+    public void NestedEdit_MixedSpellings_WithoutABuild_AreRefused()
+    {
+        using var project = new TempProject(ModernProject, (GeneratedPath, GeneratedGlobalUsings));
+
+        var result = SetBorderSize(project, Mixed("Button", "System.Windows.Forms.Button"));
+
+        Assert.False(result.Safe);
+        Assert.Contains("exact type", result.Reason);
+    }
+
+    [Fact]
+    public void NestedEdit_TheBuildCreatesAnotherType_IsRefused()
+    {
+        using var project = new TempProject(ModernProject, (GeneratedPath, GeneratedGlobalUsings),
+            ("FancyButton.cs", "namespace WfdTest;\npublic class FancyButton : System.Windows.Forms.Button { }\n"));
+        project.Build(Mixed("FancyButton", "System.Windows.Forms.Button"));
+
+        var result = SetBorderSize(project, Mixed("Button", "System.Windows.Forms.Button"));
+
+        Assert.False(result.Safe);
+        Assert.Contains("exact type", result.Reason);
+    }
+
     // ------------------------------------------------------------------ helpers -------------------------------------
 
     private static ClassDeclarationSyntax FormClass(string source) =>

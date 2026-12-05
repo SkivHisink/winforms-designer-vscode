@@ -69,18 +69,21 @@ legacy `<Reference Include="System.Windows.Forms…">`. Components and classes h
 
 ## Add controls from the toolbox
 
-Open the **Toolbox** tab of the WinForms Designer panel. Visual controls can be added two ways:
+Open the **Toolbox** tab of the WinForms Designer panel. Visual controls can be added three ways:
 
-- **Drag** the item onto the canvas. The control lands where you dropped it: the drop point is converted to a
-  position relative to the container's client origin and clamped to 0.
-- **Click** the item. It is added to the current selection when that selection is itself one of the container
-  types below, and to the form otherwise — selecting a `Button` that sits inside a `Panel` puts the new control
-  on the form, not in the panel. Position is a cascade: `13, 13` for the container's first child, stepping 8
-  pixels down and right for each one after it (wrapping back after ten).
+- **Double-click** the item. It is added to the current selection when that selection is itself one of the
+  container types below, and to the form otherwise — selecting a `Button` that sits inside a `Panel` puts the new
+  control on the form, not in the panel. Position is a cascade: `13, 13` for the container's first child, stepping
+  8 pixels down and right for each one after it (wrapping back after ten).
+- **Click** the item, then **click or draw** on the canvas. A click places the control at its default size where
+  you clicked; drawing a rectangle gives it that position and size. Escape cancels the selected item.
+- **Drag** the item onto the canvas **while holding Shift**. The control lands where you dropped it: the drop point
+  is converted to a position relative to the container's client origin and clamped to 0. VS Code delivers a drag
+  between its panels only while Shift is held.
 
-The drop lands **inside** the container under the pointer only if that container is a `Panel`, `GroupBox`,
-`TabPage`, `FlowLayoutPanel` or `TableLayoutPanel`; anything else (a `Button`, a `Label`, empty background) puts
-the control on the form. Click-to-add follows the same rule against the current selection.
+A click, a rectangle or a drop lands **inside** the container under the pointer only if that container is a
+`Panel`, `GroupBox`, `TabPage`, `FlowLayoutPanel` or `TableLayoutPanel`; anything else (a `Button`, a `Label`,
+empty background) puts the control on the form. Double-click follows the same rule against the current selection.
 
 The new control is named the way Visual Studio names it — the short type name with its first letter lowered plus
 the first free number (`button1`, `dataGridView1`), checked case-insensitively so a `tabpage1` can never collide
@@ -137,7 +140,8 @@ assembly, where no reference is needed; a control from a separately browsed or p
 
 `Timer`, `ToolTip`, `ErrorProvider`, the file and colour dialogs and their kind have no position on a form, so
 they are **click-only** — their toolbox tooltip ends with *" — click to add to the component tray"*, while a
-visual control reads *" — click to add, or drag onto the form"*. Adding one writes a field and a single
+visual control reads *" — double-click to add; or click, then click or draw on the form; or drag onto the form
+holding Shift"*. Adding one writes a field and a single
 `this.timer1 = new System.Windows.Forms.Timer(this.components);` — the `components` container is used when the
 form has an initialized one and the type accepts it, so `Dispose` still disposes the component — and nothing
 else: no `Location`, no `Size`, no `Controls.Add`. The status line reads `added {name} to the tray — unsaved`.

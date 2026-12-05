@@ -235,6 +235,16 @@ describe('serialized custom document history', () => {
     expect(restored.editorImages).toEqual([{ target: id, before: 'class F {}', after: 'class F { void Click() {} }', bom: false, storage: 'editor' }]);
   });
 
+  it('restores a backup whose code buffer the user changed after a linked step; the step keeps its own images', () => {
+    const history = create();
+    history.record({ label: 'Create handler', before: 'source-0', after: 'source-1',
+      linkedArtifacts: [{ target: id, before: 'class F {}', after: 'class F { void Click() {} }', bom: false, storage: 'editor' }] });
+    const typed = { target: id, before: 'class F {}', after: 'class F { void Click() { Show(); } }', bom: false, storage: 'editor' as const };
+    const restored = DocumentHistory.restore(history.serialize('source-1', 'source-0', [typed]), id, root, 'source-1', 'source-0');
+    expect(restored.editorImages).toEqual([typed]);
+    expect(restored.appliedUnits[0].linkedArtifacts[0].after).toBe('class F { void Click() {} }');
+  });
+
   it('refuses to silently omit a current editor checkpoint above its separate byte budget', () => {
     const history = create();
     const huge = 'x'.repeat(DOCUMENT_HISTORY_EDITOR_MAX_BYTES + 1);
@@ -251,18 +261,15 @@ describe('serialized custom document history', () => {
     expect(() => DocumentHistory.restore(JSON.stringify(sign(forged)), id, root, 'source-1')).toThrow('checkpoint');
   });
 
-  it('rejects omitted or mismatched checkpoints for retained editor operations even with recomputed hashes', () => {
+  it('rejects omitted checkpoints for retained editor operations even with recomputed hashes', () => {
     const history = create();
     const event = history.record({ label: 'Handler', before: 'source-0', after: 'source-1',
       linkedArtifacts: [{ target: id, before: 'before body', after: 'after body', bom: false, storage: 'editor' }] });
     const state = JSON.parse(history.serialize('source-1', 'source-0'));
     expect(() => DocumentHistory.restore(JSON.stringify(sign({ ...state, editorCheckpoints: [] })), id, root, 'source-1')).toThrow('coverage');
-    state.editorCheckpoints[0].after = 'wrong current body';
-    expect(() => DocumentHistory.restore(JSON.stringify(sign(state)), id, root, 'source-1')).toThrow('current image');
     history.moved(event, 'undo');
     const undone = JSON.parse(history.serialize('source-0', 'source-0'));
     expect(undone.editorCheckpoints[0].after).toBe('before body');
-    undone.editorCheckpoints[0].after = 'after body';
-    expect(() => DocumentHistory.restore(JSON.stringify(sign(undone)), id, root, 'source-0')).toThrow('current image');
+    expect(() => DocumentHistory.restore(JSON.stringify(sign({ ...undone, editorCheckpoints: [] })), id, root, 'source-0')).toThrow('coverage');
   });
 });

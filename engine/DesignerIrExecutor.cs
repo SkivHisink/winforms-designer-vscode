@@ -701,6 +701,10 @@ namespace WinFormsDesigner.Engine
                         // compiled engine's exit-code-3 handling. The compiled fallback hits the same wall,
                         // so the form is honestly un-previewable, but the REASON is precise.
                         if (IsLicenseException(thrown)) return "LICENSE:" + c.TypeName + " requires a design-time license (" + thrown.GetType().Name + ")";
+                        // A native library the control needs is missing or built for another architecture: a fact of
+                        // the machine and the build, named as such rather than as a crash of the control.
+                        if (NativeDependencyFailure(thrown) is { } native)
+                            return NativeDependencyPrefix + c.TypeName + " cannot load a native library it needs (" + native + ")";
                         return "cannot construct " + c.TypeName + " (" + thrown.GetType().Name + ")";
                     }
 
@@ -1596,6 +1600,23 @@ namespace WinFormsDesigner.Engine
             var token = name.GetPublicKeyToken();
             return token != null && token.Length == 8
                 && PlatformPublicKeyTokens.Contains(string.Concat(token.Select(b => b.ToString("x2", CultureInfo.InvariantCulture))));
+        }
+
+        /// <summary>The prefix of a failure reason for a control whose native library is missing or of another
+        /// architecture.</summary>
+        public const string NativeDependencyPrefix = "NATIVE:";
+
+        /// <summary>The exception type that says a native library could not be loaded or bound — missing, without the
+        /// entry point, or built for another architecture — anywhere in the chain; null for any other failure. A managed
+        /// assembly's BadImageFormatException names its file, which is how it is told apart from a native image.</summary>
+        private static string? NativeDependencyFailure(Exception? ex)
+        {
+            for (var e = ex; e != null; e = e.InnerException)
+            {
+                if (e is DllNotFoundException || e is EntryPointNotFoundException) return e.GetType().Name;
+                if (e is BadImageFormatException image && string.IsNullOrEmpty(image.FileName)) return e.GetType().Name;
+            }
+            return null;
         }
 
         /// <summary>Walk the exception chain for a System.ComponentModel.LicenseException (reflection wraps a ctor

@@ -53,6 +53,8 @@
   "command.inspectAdapterPackage": "WinForms: 检查适配器包…",
   "command.enableAdapterDevelopment": "WinForms: 启用本地适配器开发…",
   "command.disableAdapter": "WinForms: 禁用适配器…",
+  "command.restoreAdapterVersion": "WinForms: 恢复以前启用的适配器版本…",
+  "command.listAdapters": "WinForms: 显示适配器状态",
   "command.invokeAdapterAction": "WinForms: 运行适配器操作…",
   "command.editAdapterProperty": "WinForms: 使用适配器编辑属性…",
   "command.inspectHostedServices": "WinForms: 检查托管设计服务",

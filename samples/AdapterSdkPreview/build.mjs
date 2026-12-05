@@ -27,7 +27,7 @@ for (const sample of requested ? [requested] : ['action', 'editor']) {
   const manifest = {
     schemaId: 'winforms-designer.adapter-package', schemaVersion: 1, sdkVersion: SDK_VERSION,
     adapter: { id: `samples.sdk.${sample}`, version: '0.1.0', displayName: `SDK Preview ${sample} sample` },
-    cohort: { productId: 'winforms-designer-vscode', minProductVersion: '2.3.0', maxProductVersionExclusive: '2.4.0',
+    cohort: { productId: 'winforms-designer-vscode', minProductVersion: '2.3.0', maxProductVersionExclusive: '2.5.0',
       runtimes: ['modern', 'net48'], architectures: ['x64', 'arm64'] },
     execution: { kind: 'node-stdio', entrypoint: 'adapter.mjs' }, integrity: { algorithm: 'sha256', files },
     provenance: { policy: 'local-development', certification: 'none' },

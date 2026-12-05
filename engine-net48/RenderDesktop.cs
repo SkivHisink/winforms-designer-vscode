@@ -112,6 +112,14 @@ namespace WinFormsDesigner.Engine.Net48
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetWindowTextW(IntPtr hwnd, StringBuilder text, int max);
 
+        /// <summary>Reads a window's caption without sending it a message, so a window whose thread is stuck cannot make
+        /// the caller wait as well (GetWindowText sends WM_GETTEXT to a window of the same process).</summary>
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int InternalGetWindowText(IntPtr hwnd, StringBuilder text, int max);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassNameW(IntPtr hwnd, StringBuilder text, int max);
+
         [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr hwnd);
 
@@ -461,7 +469,7 @@ namespace WinFormsDesigner.Engine.Net48
                     if (ours != null && ours.Contains(hwnd)) return true;
                     if (!IsWindowVisible(hwnd)) return true;
                     var text = new StringBuilder(256);
-                    GetWindowTextW(hwnd, text, text.Capacity);
+                    InternalGetWindowText(hwnd, text, text.Capacity); // this thread must not wait on the stuck one
                     targets.Add(hwnd);
                     titles.Add(text.ToString());
                     return true;
@@ -518,7 +526,7 @@ namespace WinFormsDesigner.Engine.Net48
                     if (ours != null && ours.Contains(hwnd)) return true;
                     if (!IsWindowVisible(hwnd)) return true;
                     var text = new StringBuilder(256);
-                    GetWindowTextW(hwnd, text, text.Capacity);
+                    InternalGetWindowText(hwnd, text, text.Capacity);
                     string title = text.ToString();
                     if (title.Length > 0) titles.Add(title);
                     return true;
@@ -526,6 +534,30 @@ namespace WinFormsDesigner.Engine.Net48
             }
             catch { /* diagnostics only — never let this affect a render */ }
             return titles;
+        }
+
+        /// <summary>The visible windows of the render thread other than <paramref name="ours"/>: handle, caption and
+        /// window class, read without sending them a message. Safe to call from another thread while that one is
+        /// stuck.</summary>
+        public static List<KeyValuePair<IntPtr, string[]>> StrayWindowInfo(ICollection<IntPtr> ours, int renderThreadId)
+        {
+            var windows = new List<KeyValuePair<IntPtr, string[]>>();
+            try
+            {
+                EnumThreadWindows(renderThreadId, (hwnd, _) =>
+                {
+                    if (ours != null && ours.Contains(hwnd)) return true;
+                    if (!IsWindowVisible(hwnd)) return true;
+                    var text = new StringBuilder(256);
+                    InternalGetWindowText(hwnd, text, text.Capacity);
+                    var cls = new StringBuilder(256);
+                    GetClassNameW(hwnd, cls, cls.Capacity);
+                    windows.Add(new KeyValuePair<IntPtr, string[]>(hwnd, new[] { text.ToString(), cls.ToString() }));
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { /* diagnostics only */ }
+            return windows;
         }
     }
 }

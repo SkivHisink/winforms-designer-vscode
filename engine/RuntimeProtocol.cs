@@ -71,7 +71,7 @@ namespace WinFormsDesigner.Engine.Protocol
             "ListToolboxItems ListToolboxCandidates ScanToolboxAssembly GetDesignerPalette ConvertValue " +
             "ListProjectImageResources ReadTableStyles ListCollectionItems ListGenericListItems ListStringArray " +
             "ListColumns ListGridColumns ListBindings GetDataSource ListDataSources ListNodes ListToolStripItems " +
-            "ListTabPages CopyControl ListHandlerCandidates FindEventHandlerSourceIndex " +
+            "ListTabPages CopyControl ListHandlerCandidates FindEventHandlerSourceIndex FindUndeclaredHandlers ListVendorGridColumns " +
             "DeserializeImageList SerializeImageList RenderCompiledWithLayout RenderInterpretedWithLayout " +
             "DescribeInterpretedComponent DescribeCompiledComponent ListCompiledVendorSmartTags " +
             "ListCompiledToolboxControls HitTestCompiledTab HitTestInterpretedTab AuthorizeInheritedGeometryOverride");
@@ -82,7 +82,7 @@ namespace WinFormsDesigner.Engine.Protocol
             "MakeLocalizable SetLocalizationCulture SetLocalizedResources SetLocalizedImageResource SetModifier " +
             "SetTableCell ResetProperty ResetProperties SetImageResource SetProjectImageResource SetImageList " +
             "SetTableStyle SetCollectionItems SetGenericListItems SetStringArray SetColumns SetDataSource " +
-            "GenerateDataSource BindApplicationSetting SetExtender SetBindings SetGridColumns SetNodes " +
+            "GenerateDataSource BindApplicationSetting SetExtender SetBindings SetGridColumns SetVendorGridColumns SetNodes " +
             "SetToolStripItems CommitGeometryBounds GenerateEventHandler SetEventWiring AddControl AddLocalizedControl " +
             "RemoveLocalizedComponentResources AddTabPage AddComponent RemoveControl RenameComponent RemoveTabPage " +
             "MoveTabPage SetTabPageOrder PasteControl PasteControlAtOffset MoveZOrder Reparent " +

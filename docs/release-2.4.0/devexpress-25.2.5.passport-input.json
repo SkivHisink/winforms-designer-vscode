@@ -1,0 +1,66 @@
+{
+  "vendor": "DevExpress",
+  "product": "WinForms Controls for .NET Framework",
+  "version": "25.2.5",
+  "framework": ".NET Framework 4.8",
+  "source": "Installed suite: Components/Bin/Framework",
+  "assemblies": [
+    "DevExpress.BonusSkins.v25.2",
+    "DevExpress.Data.Desktop.v25.2",
+    "DevExpress.Data.v25.2",
+    "DevExpress.Drawing.v25.2",
+    "DevExpress.Images.v25.2",
+    "DevExpress.Printing.v25.2.Core",
+    "DevExpress.Utils.v25.2",
+    "DevExpress.XtraBars.v25.2",
+    "DevExpress.XtraEditors.v25.2",
+    "DevExpress.XtraGrid.v25.2",
+    "DevExpress.XtraLayout.v25.2",
+    "DevExpress.XtraPrinting.v25.2",
+    "DevExpress.XtraTreeList.v25.2"
+  ],
+  "requiredServices": [],
+  "editorKinds": [
+    "String property in the Properties grid (LabelControl.Text, SimpleButton.Text), written source-first",
+    "XtraTabControl.TabPages collection, the product's page editor (list, reorder)",
+    "GridView.Columns collection, the product's vendor grid column editor (list, reorder, rename, width, add)",
+    "Add Tab Page, the product action the vendor's verb maps to"
+  ],
+  "knownExceptions": [
+    {
+      "id": "vendor-designers-not-run",
+      "status": "measured",
+      "summary": "The acceptance workflow needs none of the suite's designer services: its designers, designer actions and UITypeEditors are not run. Each vendor verb with a source-first equivalent runs the product's own path; the others are shown disabled."
+    },
+    {
+      "id": "global-assembly-cache",
+      "status": "measured",
+      "summary": "The installer registers the cohort in the global assembly cache. The .NET Framework engine resolves these strong-named assemblies from there before the project output, so an assembly missing from the output does not fail a render on a machine with the suite installed."
+    },
+    {
+      "id": "failing-derived-control",
+      "status": "measured",
+      "summary": "A TextEdit subclass whose constructor throws renders as a partial preview: the control is a placeholder, the exception is named, and another open form stays complete and editable."
+    },
+    {
+      "id": "trial-notice-blocks-first-render",
+      "status": "measured",
+      "summary": "With the reference machine's expired 25.2 trial, the suite shows its About notice every 30 minutes, on its first use in a process (HKCU\\Software\\DevExpress\\Components\\LastAboutShownTime). Inside the engine the notice, titled 'About DevExpress', opens on the hidden render desktop and blocks that render (no answer within 90 seconds in one run). The engine names it after 12 seconds, the designer restarts the engine, and the next open renders in 3 to 4 seconds."
+    },
+    {
+      "id": "visual-studio-trial-banner",
+      "status": "measured",
+      "summary": "Visual Studio 18.7 loaded the form in its designer with the suite's expired-trial banner for 25.2.5 on the reference machine; the engine rendered and edited the same form."
+    },
+    {
+      "id": "license-metadata",
+      "status": "measured",
+      "summary": "No component type of the cohort declares LicenseProviderAttribute. The suite licenses through its own registration, which metadata cannot show; the designer reports a license failure only when a constructor raises LicenseException."
+    },
+    {
+      "id": "design-time-assemblies",
+      "status": "measured",
+      "summary": "Many property editors the cohort names live in DevExpress.Design.v25.2, a design-time assembly installed with the suite outside the runtime folder. They are not part of this runtime cohort."
+    }
+  ]
+}

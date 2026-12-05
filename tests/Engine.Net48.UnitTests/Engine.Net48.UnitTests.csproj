@@ -37,8 +37,11 @@
     <ProjectReference Include="..\..\engine-net48\Engine.Net48.csproj" ReferenceOutputAssembly="false" />
     <Compile Include="..\..\engine-net48\Dtos.cs" Link="ToolboxScan\Dtos.cs" />
     <Compile Include="..\..\engine-net48\ToolboxAssemblyScanner.cs" Link="ToolboxScan\ToolboxAssemblyScanner.cs" />
+    <Compile Include="..\..\engine-net48\VendorPassportScanner.cs" Link="ToolboxScan\VendorPassportScanner.cs" />
     <Compile Include="..\..\engine-net48\CompiledDescriber.cs" Link="DailyLoop\CompiledDescriber.cs" />
     <Compile Include="..\..\engine-net48\SourceMetadata.cs" Link="DailyLoop\SourceMetadata.cs" />
+    <Compile Include="..\..\engine-net48\StaDispatcher.cs" Link="Sta\StaDispatcher.cs" />
+    <Compile Include="..\..\engine-net48\RenderDesktop.cs" Link="Sta\RenderDesktop.cs" />
   </ItemGroup>
 
   <!-- The SAME shared sources the engines compile-link — proving they build and behave identically on net48. -->

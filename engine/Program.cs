@@ -929,6 +929,56 @@ namespace WinFormsDesigner.Engine
                 }
             }
 
+            if (Has(args, "--list-vendor-gridcolumns", out string? lvFile) && lvFile != null)
+            {
+                string comp = ArgAfter(args, "--comp") ?? "";
+                var res = DesignerVendorGridColumnEditor.ListColumns(File.ReadAllText(lvFile), comp);
+                Console.WriteLine("== engine list-vendor-gridcolumns (DevExpress " + comp + ".Columns)");
+                Console.WriteLine("   ok: " + res.Ok + " | count: " + res.Columns.Count + (res.Reason.Length > 0 ? " | " + res.Reason : ""));
+                for (int i = 0; i < res.Columns.Count; i++)
+                {
+                    var c = res.Columns[i];
+                    Console.WriteLine("   [" + i + "] id=" + c.Id + " caption=\"" + c.Caption + "\" field=\"" + c.FieldName + "\" visible=" + c.Visible + " width=" + c.Width);
+                }
+                Console.WriteLine("RESULT: " + (res.Ok ? "PASS" : "FAIL"));
+                return res.Ok ? 0 : 1;
+            }
+
+            if (Has(args, "--set-vendor-gridcolumns", out string? svFile) && svFile != null)
+            {
+                string comp = ArgAfter(args, "--comp") ?? "";
+                bool write = Has(args, "--write", out _);
+                // repeated --col "id|caption|fieldName|visible|width" (empty id = new; zero --col = clear)
+                var cols = args.Select((a, i) => (a, i))
+                    .Where(x => x.a == "--col" && x.i + 1 < args.Length)
+                    .Select(x =>
+                    {
+                        var parts = args[x.i + 1].Split('|');
+                        int w = 0;
+                        if (parts.Length > 4) int.TryParse(parts[4], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out w);
+                        return new VendorGridColumnItem
+                        {
+                            Id = parts.Length > 0 ? parts[0] : "",
+                            Caption = parts.Length > 1 ? parts[1] : "",
+                            FieldName = parts.Length > 2 ? parts[2] : "",
+                            Visible = !(parts.Length > 3 && parts[3] == "false"),
+                            Width = w,
+                        };
+                    }).ToArray();
+                var res = DesignerRenderer.ApplyVendorGridColumnsEdit(svFile, comp, cols);
+                Console.WriteLine("== engine set-vendor-gridcolumns (rewrite " + comp + ".Columns to " + cols.Length + " columns)");
+                Console.WriteLine("   mode: " + res.Mode + " | parse-ok: " + res.ParseOk + " | minimal: " + res.Minimal + (res.Reason.Length > 0 ? " | " + res.Reason : ""));
+                if (!res.Safe)
+                {
+                    Console.WriteLine("RESULT: FAIL");
+                    return 1;
+                }
+                if (write) File.WriteAllText(svFile, res.NewText!, res.Encoding);
+                else File.WriteAllText(svFile + ".edited.txt", res.NewText!, res.Encoding);
+                Console.WriteLine("RESULT: PASS");
+                return 0;
+            }
+
             if (Has(args, "--set-gridcolumns", out string? sgFile) && sgFile != null)
             {
                 string comp = ArgAfter(args, "--comp") ?? "";
@@ -1895,7 +1945,9 @@ namespace WinFormsDesigner.Engine
         /// Same byte-minimal splice and gates as <see cref="SetProperty"/>; see DesignerRenderer.ApplyNestedPropertyEdit.</summary>
         public EditPreview SetNestedProperty(string designerFilePath, string componentName, string propertyPath, string newValueExpr, string? sourceText = null)
         {
-            var r = DesignerRenderer.ApplyNestedPropertyEdit(designerFilePath, componentName, propertyPath, newValueExpr, sourceText);
+            // On the render STA: when the spellings of the field's type differ, the check loads the project's build, and the
+            // user-assembly cache it refreshes is the render's own.
+            var r = _sta.Invoke(() => DesignerRenderer.ApplyNestedPropertyEdit(designerFilePath, componentName, propertyPath, newValueExpr, sourceText));
             return new EditPreview { Safe = r.Safe, Mode = r.Mode.ToString(), Text = r.NewText, Reason = r.Reason };
         }
 
@@ -2356,6 +2408,24 @@ namespace WinFormsDesigner.Engine
             return new EditPreview { Safe = r.Safe, Mode = r.Mode.ToString(), Text = r.NewText, Reason = r.Reason };
         }
 
+        /// <summary>Read a DevExpress GridView's columns (vendor grid-column editor): Caption, FieldName, visibility
+        /// and Width, in collection order. <see cref="VendorGridColumnItemsResult.Ok"/> is false for any property or
+        /// shape outside that closed surface, so the webview keeps the collection read-only. Pure text parse of
+        /// InitializeComponent — no graph load / STA.</summary>
+        public VendorGridColumnItemsResult ListVendorGridColumns(string designerFilePath, string ownerId, string? sourceText = null)
+            => DesignerVendorGridColumnEditor.ListColumns(
+                NullIfBlank(sourceText) ?? DesignerRenderer.ReadWithEncoding(designerFilePath).text, ownerId);
+
+        /// <summary>Set a DevExpress GridView's columns: reconcile field declarations, constructions,
+        /// Columns.AddRange and each column's Caption/FieldName/Name/Visible/VisibleIndex/Width to exactly
+        /// <paramref name="columns"/>. Values are emitted as literals/keywords — nothing is interpolated. Host applies
+        /// <see cref="EditPreview.Text"/>.</summary>
+        public EditPreview SetVendorGridColumns(string designerFilePath, string ownerId, VendorGridColumnItem[] columns, string? sourceText = null)
+        {
+            var r = DesignerRenderer.ApplyVendorGridColumnsEdit(designerFilePath, ownerId, columns ?? Array.Empty<VendorGridColumnItem>(), NullIfBlank(sourceText));
+            return new EditPreview { Safe = r.Safe, Mode = r.Mode.ToString(), Text = r.NewText, Reason = r.Reason };
+        }
+
         /// <summary>Read a TreeView's node forest (hierarchical collection editor) — recursive local id + Text/Name +
         /// children. <see cref="TreeNodeItemsResult.Ok"/> is false for an unmanaged property, an unsupported ctor
         /// overload, a non-local child/root reference or a shared/unattached node, so the webview keeps it read-only.</summary>
@@ -2489,6 +2559,12 @@ namespace WinFormsDesigner.Engine
             return _sta.Invoke(() => DesignerRenderer.FindEventHandlerSourceIndex(
                 designerFilePath, handlerName, projectCodeTexts, designerSourceText, NullIfBlank(controlAssemblyPath)));
         }
+
+        /// <summary>Checked before generated source is saved: the methods <paramref name="designerText"/> newly subscribes
+        /// (against <paramref name="baselineDesignerText"/>, the file on disk) that no code text declares on the designed
+        /// class. Syntax only; null when the designer text has no single designed class.</summary>
+        public string[]? FindUndeclaredHandlers(string designerText, string? baselineDesignerText, List<string>? codeTexts = null) =>
+            DesignerEventEditor.UndeclaredNewHandlers(designerText, baselineDesignerText, codeTexts ?? new List<string>());
 
         /// <summary>Events dropdown write path: wire/rewire/unwire an event to an EXISTING handler. handlerName
         /// null/blank → unwire. Edits only the .Designer.cs; the host applies the returned text as an unsaved

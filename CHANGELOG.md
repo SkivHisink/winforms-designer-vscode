@@ -9,6 +9,99 @@ From **1.0** the core designer loop is stable and follows semantic versioning; t
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-04
+
+### Added
+
+- The extension remembers which engines your forms were opened with — the .NET engine, the .NET Framework engine or
+  both — and the day each was last used, once for the installation and once per workspace, in VS Code's own extension
+  storage. It keeps no project path, file name or source text, and nothing leaves the machine. **WinForms: Export
+  Designer Diagnostics** lists it. A later release that installs the engines separately uses it to offer exactly the engines you need. A
+  failed write is logged and changes nothing else.
+- Adapter SDK Preview: **WinForms: Show Adapter Status** lists every adapter package enabled in the workspace with its
+  state — enabled, changed since it was enabled, disabled, or incompatible with this product — its current and
+  enabled hashes and versions, and the versions it was enabled with before. **WinForms: Restore a Previously Enabled
+  Adapter Version** enables a package again, without a new trust prompt, when its bytes are exactly a version the
+  workspace enabled at that path before; any other bytes still need the full enablement. Neither touches an open
+  document.
+
+- DevExpress `GridView.Columns` editor: the "…" of a grid view's Columns lists its columns in order (the order is the
+  display order) with caption, bound field, visibility and width; reorder, rename, hide, add and remove are written as
+  Visual Studio writes them (fields, constructions, `Columns.AddRange`, `VisibleIndex`), in one undo step, in either
+  designer style. A column that sets anything else (its own repository editor, formatting, options) keeps the
+  collection read-only and the reason is named, so nothing the editor does not model is dropped. A column the form's
+  code uses is not removed, since its field would go and the code would no longer build, and a new column does not
+  take a name the code already uses. OK applies the list
+  only to the source it was read from; if the form changed meanwhile, it is refused and the list is read again.
+  Checked against DevExpress 25.2.5 on the .NET Framework engine: rendered from source before and after an edit, and
+  built.
+- DevExpress WinForms 25.2.5 for .NET Framework is checked as a vendor cohort (not yet certified: its round trip
+  through Visual Studio and back is still to be run). In a running VS Code a form with
+  an `XtraTabControl` and a `GridControl` renders from its source; a property edit, Add Tab Page, the TabPages and
+  Columns editors, save, undo, reopen and build each keep the rest of the file as it was. A form built against
+  21.2.5 opened beside it runs separately and shows 21.2's own controls, and upgrading its project changes only its
+  own preview. A control derived from a suite control whose constructor throws becomes a placeholder on that form
+  alone. Visual Studio 2026 builds the project the extension saved and opens the form in its designer.
+
+### Fixed
+
+- The "…" editors of collections in the Properties view — Items, ListView and DataGridView columns, TreeView nodes,
+  ToolStrip items, TabPages, DataBindings, string lists and the data source picker — did not open: the list each one
+  waits for was sent to the form canvas instead of the Properties view. They now receive it.
+- Writing the body of an event handler the designer just created no longer pauses the designer
+  ([#10](https://github.com/SkivHisink/winforms-designer-vscode/issues/10)). Saving refused with
+  "The linked code buffer differs from the verified designer checkpoint", and Save All then wrote the `.cs` with the
+  handler while the `.Designer.cs` kept its old text without the `+=` line. Changing the code-behind — typing a body or
+  anything else — no longer pauses designer edits or saving. Instead, before generated source is saved, every method it
+  newly subscribes must be declared on the form, as the compiler reads the code, in the code that is on disk with it:
+  the code-behind is saved together with the designer, an unsaved partial that alone declares such a method is saved
+  too, and a method no code declares refuses the save and is named. Only a save that subscribes something new reads
+  code, and only the files that name the method, so saving a form in a large project stays fast. Save As checks the
+  same against the code-behind it copies. Undoing a handler step still requires the code it left, untouched since:
+  code typed and deleted again in between refuses that Undo, because the code editor's own Undo would replay the
+  deletion instead of removing the method. A save that writes the code-behind also refuses when that code no longer
+  declares a method the form already subscribes, instead of leaving a form on disk that does not build. A hot-exit
+  backup keeps the typed code.
+- The modern engine renders `Properties.Resources.X` in the style Visual Studio writes for .NET 6 and later
+  ([#11](https://github.com/SkivHisink/winforms-designer-vscode/issues/11)). The build check of short names looked
+  only for public members, and the class generated for `Resources.resx` is internal, so every such image was skipped
+  as a missing type. An internal member of the project's own build is now confirmed like a public one; a short name
+  the build compiled to another member is still refused.
+- A nested property edit such as `FlatAppearance.BorderSize` is accepted when the field and its construction spell
+  the same type differently (`btnTest = new Button();` with `private System.Windows.Forms.Button btnTest;`), as a
+  file saved by both Visual Studio and this designer can
+  ([#12](https://github.com/SkivHisink/winforms-designer-vscode/issues/12)). Both spellings are bound as the render
+  binds them, and the build must declare the field as that type and store exactly that type into it; anything else is
+  refused as before.
+- The Cursor dropdown and the other value lists that also accept typed text show every value
+  ([#13](https://github.com/SkivHisink/winforms-designer-vscode/issues/13)). The list only offered entries matching
+  the text already in the box, so Cursor showed just `Default`; a ▾ button now lists them all.
+- A .NET Framework form whose component opens a window while it loads — a vendor's trial or license notice, a message
+  box — no longer fails with the generic "engine render timed out — it may be stuck (first-run)". The window opens on
+  the engine's hidden desktop, where nobody can answer it. After about 12 seconds the designer names it (for example
+  "About DevExpress"), restarts the engine and asks you to open the form again, which then renders. Only a window
+  that waits for an answer counts; a splash screen or another window that waits for nothing does not stop a render.
+  The window itself is not closed for you. Seen with DevExpress 25.2.5, whose expired trial shows its notice every 30
+  minutes.
+- Adding a control from the Toolbox: a click on the form with a selected item places it at its default size, as in
+  Visual Studio, once per selection, and that click no longer also opens an event handler
+  ([#14](https://github.com/SkivHisink/winforms-designer-vscode/issues/14)). VS Code delivers a drag
+  between its panels only while Shift is held, so a drag without Shift showed a prohibited cursor and added nothing.
+  The Toolbox tooltip and the guide now describe double-click, click-then-place and Shift-drag.
+
+### Changed
+
+- A control whose constructor cannot load a native library it needs — missing, without the entry point, or built for
+  another architecture — is reported as such (`nativeDependency` on the .NET Framework engine, the library error on
+  the .NET engine) instead of as a generic failure or a reflection wrapper.
+- A font whose construction writes its GDI arguments as constants — Visual Studio writes ordinary fonts as
+  `new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, 0)` — is editable in the grid of the modern engine,
+  and an edit keeps its `GdiCharSet` and vertical flag
+  ([#15](https://github.com/SkivHisink/winforms-designer-vscode/issues/15)). Such fonts were read-only because the
+  grid's font text has no place for the charset. A font that takes them from anywhere else stays read-only, as do such
+  fonts on a form that
+  applies resources and on the .NET Framework engine. A family that is not installed is refused, as before.
+
 ## [2.3.4] - 2026-11-10
 
 ### Changed
@@ -2862,7 +2955,9 @@ VS Code, backed by a headless .NET 9 rendering/editing engine.
 - Interpreter **allowlists** (construction / static-invocation / static-read) and
   **identifier validation** to keep rendering a crafted `.Designer.cs` safe.
 
-[Unreleased]: https://github.com/SkivHisink/winforms-designer-vscode/compare/v2.3.3...HEAD
+[Unreleased]: https://github.com/SkivHisink/winforms-designer-vscode/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/SkivHisink/winforms-designer-vscode/compare/v2.3.4...v2.4.0
+[2.3.4]: https://github.com/SkivHisink/winforms-designer-vscode/compare/v2.3.3...v2.3.4
 [2.3.3]: https://github.com/SkivHisink/winforms-designer-vscode/compare/v2.3.2...v2.3.3
 [2.3.2]: https://github.com/SkivHisink/winforms-designer-vscode/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/SkivHisink/winforms-designer-vscode/compare/v2.3.0...v2.3.1

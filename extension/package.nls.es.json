@@ -53,6 +53,8 @@
   "command.inspectAdapterPackage": "WinForms: Inspeccionar paquete del adaptador…",
   "command.enableAdapterDevelopment": "WinForms: Activar el desarrollo local de adaptadores…",
   "command.disableAdapter": "WinForms: Desactivar adaptador…",
+  "command.restoreAdapterVersion": "WinForms: Restaurar una versión del adaptador habilitada antes…",
+  "command.listAdapters": "WinForms: Mostrar el estado de los adaptadores",
   "command.invokeAdapterAction": "WinForms: Ejecutar acción del adaptador…",
   "command.editAdapterProperty": "WinForms: Editar propiedad con adaptador…",
   "command.inspectHostedServices": "WinForms: Inspeccionar servicios alojados",

@@ -53,6 +53,8 @@
   "command.inspectAdapterPackage": "WinForms: Проверить пакет адаптера…",
   "command.enableAdapterDevelopment": "WinForms: Включить локальную разработку адаптера…",
   "command.disableAdapter": "WinForms: Отключить адаптер…",
+  "command.restoreAdapterVersion": "WinForms: Вернуть ранее включённую версию адаптера…",
+  "command.listAdapters": "WinForms: Показать состояние адаптеров",
   "command.invokeAdapterAction": "WinForms: Выполнить действие адаптера…",
   "command.editAdapterProperty": "WinForms: Изменить свойство через адаптер…",
   "command.inspectHostedServices": "WinForms: Проверить размещённые службы",

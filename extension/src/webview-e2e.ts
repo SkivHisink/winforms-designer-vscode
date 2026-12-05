@@ -225,6 +225,50 @@ test('v1.12 toolbox canvas: selected item draws an exact rectangle payload and E
   h.destroy();
 });
 
+test('toolbox canvas: a plain click with a selected item places it at its default size, as Visual Studio does', () => {
+  const h = loadDesigner();
+  const root = mkCtrl({
+    id: 'this', name: 'Form1', type: 'System.Windows.Forms.Form', parentId: null, isRoot: true,
+    x: 0, y: 0, width: 320, height: 240, depth: 0,
+  });
+  const panel = mkCtrl({ id: 'panel1', name: 'panel1', type: 'System.Windows.Forms.Panel', x: 20, y: 20, width: 150, height: 100, depth: 1 });
+  h.send({ type: 'layout', controls: [panel, root] });
+  h.send({ type: 'toolboxSelection', controlType: 'Button' });
+  h.resetPosted();
+  h.mouse('mousedown', { button: 0, offsetX: 60, offsetY: 50, clientX: 60, clientY: 50 }, h.el('surface'));
+  h.mouse('mouseup', { clientX: 61, clientY: 51 });
+  eq(only(h.posted, 'dropControl'), [{ type: 'dropControl', controlType: 'Button', hitId: 'panel1', x: 60, y: 50 }],
+    'a click posts a point drop into the container under it, without a size');
+  h.send({ type: 'toolboxSelection', controlType: null });
+  h.resetPosted();
+  h.mouse('mousedown', { button: 0, offsetX: 60, offsetY: 50, clientX: 60, clientY: 50 }, h.el('surface'));
+  h.mouse('mouseup', { clientX: 60, clientY: 50 });
+  eq(only(h.posted, 'dropControl'), [], 'without a selected item a click places nothing');
+  h.destroy();
+});
+
+test('toolbox canvas: a double-click with a selected item places it once and asks for no event handler', () => {
+  const h = loadDesigner();
+  const root = mkCtrl({
+    id: 'this', name: 'Form1', type: 'System.Windows.Forms.Form', parentId: null, isRoot: true,
+    x: 0, y: 0, width: 320, height: 240, depth: 0,
+  });
+  const button = mkCtrl({ id: 'button1', name: 'button1', type: 'System.Windows.Forms.Button', x: 20, y: 20, width: 80, height: 30, depth: 1 });
+  h.send({ type: 'layout', controls: [button, root] });
+  h.send({ type: 'toolboxSelection', controlType: 'Label' });
+  h.resetPosted();
+  for (let click = 0; click < 2; click++) {
+    h.mouse('mousedown', { button: 0, offsetX: 40, offsetY: 30, clientX: 40, clientY: 30 }, h.el('surface'));
+    h.mouse('mouseup', { clientX: 40, clientY: 30 });
+  }
+  h.mouse('dblclick', { offsetX: 40, offsetY: 30, clientX: 40, clientY: 30 }, h.el('surface'));
+  eq(only(h.posted, 'dropControl').length, 1, 'the second click does not place the item again');
+  eq(only(h.posted, 'createDefaultHandler'), [], 'the placement double-click does not create a handler for the control under it');
+  h.mouse('dblclick', { offsetX: 60, offsetY: 40, clientX: 60, clientY: 40 }, h.el('surface'));
+  eq(only(h.posted, 'createDefaultHandler').length, 1, 'a separate double-click elsewhere still opens the handler');
+  h.destroy();
+});
+
 test('v1.12 toolbox canvas: ordinary cross-webview drag still posts a point drop without size', () => {
   const h = loadDesigner();
   h.send({ type: 'layout', controls: [mkCtrl({ id: 'this', name: 'Form1', type: 'System.Windows.Forms.Form', parentId: null, isRoot: true, width: 320, height: 240 })] });
@@ -4588,6 +4632,51 @@ test('panel cursor editor (Tier 4): a Cursor property renders an editable dropdo
   h.destroy();
 });
 
+test('panel non-exclusive values: the dropdown button lists every value, not only those matching the current text', () => {
+  const h = loadPanel();
+  setupComponent(h, {
+    id: 'nb',
+    name: 'notesBox',
+    type: 'System.Windows.Forms.TextBox',
+    properties: [
+      prop('Cursor', {
+        type: 'System.Windows.Forms.Cursor',
+        value: 'Default',
+        standardValues: ['AppStarting', 'Default', 'Hand', 'Cross'],
+        standardValuesExclusive: false,
+        sourceExplicit: false,
+        isDefault: true,
+        category: 'Appearance',
+      }),
+    ],
+    events: [],
+  });
+  const button = findPropRow(h, 'Cursor').querySelector('.ddBtn') as any;
+  ok(!!button, 'a non-exclusive standard-values row has a dropdown button');
+  button.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true }));
+  const rows = Array.from(h.document.querySelectorAll('.valuesPop .valueRow')) as any[];
+  eq(rows.map((r) => r.textContent), ['AppStarting', 'Default', 'Hand', 'Cross'], 'every standard value is listed');
+  eq(rows.filter((r) => r.classList.contains('sel')).map((r) => r.textContent), ['Default'], 'the current value is marked');
+  rows[1].dispatchEvent(new h.window.MouseEvent('click', { bubbles: true }));
+  eq(only(h.posted, 'edit').length, 0, 'picking the current value posts nothing');
+  ok(!h.document.querySelector('.valuesPop'), 'a pick closes the list');
+  button.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true }));
+  (h.document.querySelectorAll('.valuesPop .valueRow')[2] as any).dispatchEvent(new h.window.MouseEvent('click', { bubbles: true }));
+  const edits = only(h.posted, 'edit');
+  eq([edits.length, edits[0].prop, edits[0].value], [1, 'Cursor', 'Hand'], 'a picked value posts one edit');
+  // A value typed into the box is what the list marks, so picking the earlier value is a change that is sent.
+  h.resetPosted();
+  const input = findPropRow(h, 'Cursor').querySelector('input') as any;
+  input.value = 'Cross';
+  button.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true }));
+  eq(Array.from(h.document.querySelectorAll('.valuesPop .valueRow.sel')).map((row: any) => row.textContent), ['Cross'],
+    'the list marks the value now in the box');
+  ok(h.document.activeElement === h.document.querySelector('.valuesPop .valueRow.sel'), 'the marked value has keyboard focus');
+  (h.document.querySelectorAll('.valuesPop .valueRow')[1] as any).dispatchEvent(new h.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  eq(only(h.posted, 'edit').map((edit: any) => edit.value), ['Default'], 'Enter on a row commits it');
+  h.destroy();
+});
+
 test('panel component-reference dropdown (Tier 4): a referenceValues prop renders an exclusive <select> pre-selected on the field name; edits tag refEdit (pick + clear)', () => {
   const h = loadPanel();
   setupComponent(h, {
@@ -4696,6 +4785,51 @@ test('V2-FND-001-S069 panel ListView.Columns editor: empty collection + Add + OK
     type: 'setColumns', id: 'listView1',
     columns: [{ id: '', text: 'Name', width: 180, textAlign: 'Left' }],
   }], 'OK submits one complete typed collection payload; the engine will mint the field id');
+  h.destroy();
+});
+
+test('panel DevExpress GridView.Columns editor: reorder, rename, hide, add + OK posts one column transaction', () => {
+  const h = loadPanel();
+  setupComponent(h, {
+    id: 'gridView1', name: 'gridView1', type: 'DevExpress.XtraGrid.Views.Grid.GridView',
+    properties: [prop('Columns', {
+      type: 'DevExpress.XtraGrid.Columns.GridColumnCollection', value: '(Collection)', isCollection: true,
+      collectionItemType: 'DevExpress.XtraGrid.Columns.GridColumn', category: 'Data',
+    })],
+    events: [],
+  });
+  const btn = findPropRow(h, 'Columns').querySelector('button.collectionBtn') as any;
+  ok(!!btn, 'GridView.Columns renders the vendor column editor button');
+  h.click(btn);
+  eq(only(h.posted, 'listVendorGridColumns'), [{ type: 'listVendorGridColumns', id: 'gridView1' }], 'the button asks for the source-backed columns');
+  h.resetPosted();
+  h.send({ type: 'vendorGridColumnItems', id: 'gridView1', ok: true, reason: '', columns: [
+    { id: 'colName', caption: 'Name', fieldName: 'Name', visible: true, width: 120 },
+    { id: 'colAge', caption: 'Age', fieldName: 'Age', visible: true, width: 0 },
+  ] });
+  const rows = () => Array.from(h.document.querySelectorAll('.columnsPop .columnsRow')) as any[];
+  eq(rows().length, 2, 'both columns are listed');
+  h.click(rows()[1].querySelector('.colMini')); // Age up
+  const caption = rows()[0].querySelectorAll('.colText')[0];
+  caption.value = 'Years'; caption.dispatchEvent(new h.window.Event('input', { bubbles: true }));
+  const visible = rows()[1].querySelector('.colChk');
+  visible.checked = false; visible.dispatchEvent(new h.window.Event('change', { bubbles: true }));
+  h.click(h.document.querySelector('.columnsAdd'));
+  const field = rows()[2].querySelectorAll('.colText')[1];
+  field.value = 'City'; field.dispatchEvent(new h.window.Event('input', { bubbles: true }));
+  h.click(h.document.querySelector('.collectionOk'));
+  eq(only(h.posted, 'setVendorGridColumns'), [{ type: 'setVendorGridColumns', id: 'gridView1', vendorGridColumns: [
+    { id: 'colAge', caption: 'Years', fieldName: 'Age', visible: true, width: 0 },
+    { id: 'colName', caption: 'Name', fieldName: 'Name', visible: false, width: 120 },
+    { id: '', caption: '', fieldName: 'City', visible: true, width: 0 },
+  ] }], 'OK submits the whole ordered column list; the engine mints the new field id');
+
+  h.resetPosted();
+  h.click(btn);
+  h.send({ type: 'vendorGridColumnItems', id: 'gridView1', ok: false, reason: 'colName sets OptionsColumn.AllowEdit', columns: [] });
+  ok((h.document.querySelector('.columnsPop .collectionNote')?.textContent || '').includes('panel.vendorColumns.readOnly'),
+    'a column the editor does not model keeps the collection read-only with the localized reason note');
+  ok(!h.document.querySelector('.columnsPop .collectionOk'), 'a read-only collection offers no OK');
   h.destroy();
 });
 

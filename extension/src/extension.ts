@@ -21,6 +21,7 @@ import {
   BindingItem,
   BindingItems,
   ColumnItem,
+  VendorGridColumnItem,
   ToolStripItemModel,
   DataSourcesResult,
   DataSourceGenerationResult,
@@ -346,6 +347,13 @@ export interface ExtensionHostTestApi {
     reason: string;
   }>;
   setOpenDesignerTabPages(source: vscode.Uri, hostId: string, pageIds: string[]): Promise<boolean>;
+  addOpenDesignerTabPage(source: vscode.Uri, hostId: string): Promise<string | null>;
+  listOpenDesignerVendorGridColumns(source: vscode.Uri, id: string): Promise<{
+    ok: boolean;
+    columns: VendorGridColumnItem[];
+    reason: string;
+  }>;
+  setOpenDesignerVendorGridColumns(source: vscode.Uri, id: string, columns: VendorGridColumnItem[]): Promise<boolean>;
   listOpenDesignerToolStripItems(source: vscode.Uri, id: string): Promise<{
     ok: boolean;
     items: ToolStripItemModel[];
@@ -1231,6 +1239,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
       listOpenDesignerTabPages: (source, hostId) => designerProvider.listOpenDocumentTabPages(source, hostId),
       setOpenDesignerTabPages: (source, hostId, pageIds) =>
         designerProvider.setOpenDocumentTabPages(source, hostId, pageIds),
+      addOpenDesignerTabPage: (source, hostId) => designerProvider.addOpenDocumentTabPage(source, hostId),
+      listOpenDesignerVendorGridColumns: (source, id) => designerProvider.listOpenDocumentVendorGridColumns(source, id),
+      setOpenDesignerVendorGridColumns: (source, id, columns) =>
+        designerProvider.setOpenDocumentVendorGridColumns(source, id, columns),
       listOpenDesignerToolStripItems: (source, id) => designerProvider.listOpenDocumentToolStripItems(source, id),
       setOpenDesignerToolStripItems: (source, id, items) =>
         designerProvider.setOpenDocumentToolStripItems(source, id, items),
@@ -1600,6 +1612,7 @@ async function collectSafeDiagnosticReport(context: vscode.ExtensionContext, reg
       renderOk: support.renderOk, dirty: support.dirty, revision: support.revision,
       controlCount: support.controlCount, componentCount: support.componentCount } : undefined,
     capabilities: sessionCaps, timings: { ...support?.timings, ...(pingMs === undefined ? {} : { pingMs }) }, diagnostics,
+    engineUsage: DesignerHub.instance.engineUsage(),
   }, { maxBytes: 60 * 1024 });
   const safe = result.bundle;
   const probeCaps = buildDesignerDiagnosticBundle({ capabilities: caps }).bundle.capabilities;
@@ -1622,6 +1635,10 @@ async function collectSafeDiagnosticReport(context: vscode.ExtensionContext, reg
     lines.push(`- ${kind}: ${health?.running && Number.isSafeInteger(pid) ? `running (pid ${pid})` : 'stopped'}; starts=${health?.starts ?? 0}; `
       + `lastStartup=${health?.lastStartupMs === undefined ? 'n/a' : `${health.lastStartupMs} ms`}; recentCrashes=${health?.recentCrashes ?? 0}; lastExit=${exit}`);
   }
+  const usage = (entries: readonly { kind: string; lastUsed: string }[] | undefined): string =>
+    entries?.length ? entries.map((entry) => `${entry.kind} (last used ${entry.lastUsed})`).join(', ') : 'none recorded';
+  lines.push('', '## Engine usage history', '',
+    `- This installation: ${usage(safe.engineUsage?.installation)}`, `- This workspace: ${usage(safe.engineUsage?.workspace)}`);
   lines.push('', '## Diagnostic bundle', '', '```json', result.json, '```');
   const report = lines.join('\n');
   if (Buffer.byteLength(report, 'utf8') > 64 * 1024) throw new Error('Diagnostic report exceeded its size limit.');

@@ -237,6 +237,7 @@
   var placementGridSize = 8;
   var placementShowGrid = false;
   var selectedToolboxControl = null;
+  var lastToolboxPlacement = { at: 0, x: 0, y: 0 }; // when and where (client px) a click last placed a toolbox item
   function sanitizePlacementSnapOverrideModifier(raw) {
     return raw === 'control' || raw === 'shift' || raw === 'disabled' ? raw : 'alt';
   }
@@ -2344,6 +2345,10 @@
   canvas.addEventListener('dblclick', function (e) {
     if (ignorePendingRenderInput(e)) return;
     if (!controls.length) return;
+    // the clicks of this double-click placed a toolbox item where it is; they are not a request for an event handler
+    // or a rename (a separate double-click elsewhere still is)
+    if (Date.now() - lastToolboxPlacement.at < 600 && Math.abs(e.clientX - lastToolboxPlacement.x) < 5
+      && Math.abs(e.clientY - lastToolboxPlacement.y) < 5) return;
     var px = e.offsetX / zoom, py = e.offsetY / zoom;
     // double-click a top-level ToolStrip/MenuStrip/StatusStrip item → rename it inline (editor prefilled with its
     // caption). A Separator has no Text, so it isn't renamable — fall through (no default dblclick behavior on it).
@@ -2560,6 +2565,7 @@
     if (toolboxBand) {
       var tb = toolboxBand, rectTb = tb.rect; clearToolboxBand();
       suppressClick = true;
+      var placed = false;
       if (tb.active && rectTb && rectTb.x2 > rectTb.x1 && rectTb.y2 > rectTb.y1) {
         postMessage({
           type: 'dropControl',
@@ -2570,6 +2576,22 @@
           width: Math.round(rectTb.x2 - rectTb.x1),
           height: Math.round(rectTb.y2 - rectTb.y1)
         });
+        placed = true;
+      } else if (!tb.active) {
+        // A plain click places the armed item at its default size, as Visual Studio does.
+        postMessage({
+          type: 'dropControl',
+          controlType: tb.controlType,
+          hitId: tb.hitId || 'this',
+          x: Math.round(tb.sx),
+          y: Math.round(tb.sy)
+        });
+        placed = true;
+      }
+      if (placed) {
+        // One placement per selection: a second click selects again, even before the host confirms the add.
+        selectedToolboxControl = null;
+        lastToolboxPlacement = { at: Date.now(), x: e.clientX, y: e.clientY };
       }
       return;
     }

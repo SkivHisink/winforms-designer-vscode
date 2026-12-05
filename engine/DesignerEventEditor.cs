@@ -366,11 +366,64 @@ namespace WinFormsDesigner.Engine
             var root = CSharpSyntaxTree.ParseText(codeText).GetRoot();
             return CodeBehindFormParts(root, formClassName)
                 .SelectMany(c => c.Members.OfType<MethodDeclarationSyntax>())
-                .Any(m => m.Identifier.Text == name);
+                .Any(m => m.Identifier.Text == name || m.Identifier.ValueText == name);
         }
 
         public static bool HasMethodInFiles(IEnumerable<string> codeTexts, string formClassName, string name) =>
             (codeTexts ?? Array.Empty<string>()).Any(text => HasMethod(text ?? "", formClassName, name));
+
+        /// <summary>
+        /// The methods <paramref name="designerText"/> subscribes to events in InitializeComponent that
+        /// <paramref name="baselineDesignerText"/> (the file as it is on disk) does not, and that no text of
+        /// <paramref name="codeTexts"/> declares on the designed class: what writing <paramref name="designerText"/>
+        /// next to those texts would leave dangling. A subscription the baseline already has is not the designer's
+        /// doing. Null when the designer text has no single designed class.
+        /// </summary>
+        public static string[]? UndeclaredNewHandlers(string designerText, string? baselineDesignerText, IReadOnlyList<string> codeTexts)
+        {
+            var cls = FormClassResolver.FormClass(CSharpSyntaxTree.ParseText(designerText ?? "").GetRoot());
+            if (cls == null) return null;
+            string formName = FormClassResolver.QualifiedName(cls);
+            // A subscription is the event it is added to and the method it adds: wiring a second event to a method the
+            // baseline already subscribes is new, and is checked like any other.
+            var subscribed = Subscriptions(FormClassResolver.InitMethodOf(cls));
+            var baselineClass = baselineDesignerText == null ? null
+                : FormClassResolver.FormClass(CSharpSyntaxTree.ParseText(baselineDesignerText).GetRoot());
+            if (baselineClass != null && FormClassResolver.QualifiedName(baselineClass) == formName)
+                subscribed.ExceptWith(Subscriptions(FormClassResolver.InitMethodOf(baselineClass)));
+            return subscribed.Select(subscription => subscription.Method).Distinct(StringComparer.Ordinal)
+                .Where(name => !HasMethodInFiles(codeTexts, formName, name))
+                .OrderBy(name => name, StringComparer.Ordinal).ToArray();
+        }
+
+        /// <summary>What InitializeComponent subscribes with <c>+=</c>: the event expression (without <c>this.</c> and
+        /// whitespace) and the method name — <c>M</c>, <c>this.M</c>, or either wrapped in a delegate construction
+        /// (<c>new System.EventHandler(this.M)</c>, <c>new Action&lt;int, string&gt;(M)</c>). A lambda or any other
+        /// expression subscribes no method of the form.</summary>
+        private static HashSet<(string Event, string Method)> Subscriptions(MethodDeclarationSyntax? init)
+        {
+            var subscriptions = new HashSet<(string Event, string Method)>();
+            foreach (var asg in init?.Body?.DescendantNodes().OfType<AssignmentExpressionSyntax>() ?? Enumerable.Empty<AssignmentExpressionSyntax>())
+            {
+                if (!asg.IsKind(SyntaxKind.AddAssignmentExpression)) continue;
+                var value = asg.Right;
+                while (value is ParenthesizedExpressionSyntax p) value = p.Expression;
+                if (value is ObjectCreationExpressionSyntax { ArgumentList.Arguments.Count: 1 } creation)
+                    value = creation.ArgumentList!.Arguments[0].Expression;
+                while (value is ParenthesizedExpressionSyntax p) value = p.Expression;
+                string? method = value switch
+                {
+                    IdentifierNameSyntax id => id.Identifier.ValueText,
+                    MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: IdentifierNameSyntax member } => member.Identifier.ValueText,
+                    _ => null,
+                };
+                if (method == null) continue;
+                string target = string.Concat(asg.Left.WithoutTrivia().ToString().Where(c => !char.IsWhiteSpace(c)));
+                while (target.StartsWith("this.", StringComparison.Ordinal)) target = target.Substring("this.".Length);
+                subscriptions.Add((target, method));
+            }
+            return subscriptions;
+        }
 
         /// <summary>A plain C# identifier (letter/underscore start, then letters/digits/underscore). Used to
         /// reject crafted component/event/handler names before they're interpolated into generated code.</summary>

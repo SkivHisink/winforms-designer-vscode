@@ -136,7 +136,11 @@ export interface DesignerDiagnosticSnapshot {
   capabilities?: { engine?: string; runtime?: string; render?: boolean; edit?: boolean; livePreviewUnsavedEdits?: boolean };
   timings?: Readonly<Record<string, number>>;
   diagnostics?: readonly DesignerDiagnostic[];
+  /** The engines this installation and this workspace routed forms to: kind and the UTC day last used. */
+  engineUsage?: { installation?: readonly { kind: unknown; lastUsed: unknown }[]; workspace?: readonly { kind: unknown; lastUsed: unknown }[] };
 }
+
+export interface EngineUsageEntry { kind: 'modern' | 'net48'; lastUsed: string }
 
 export interface DesignerDiagnosticBundleLimits { maxBytes?: number; maxDiagnostics?: number }
 export interface DesignerDiagnosticBundle {
@@ -154,6 +158,7 @@ export interface DesignerDiagnosticBundle {
   session?: DesignerDiagnosticSnapshot['session'];
   capabilities?: DesignerDiagnosticSnapshot['capabilities'];
   timings?: Record<string, number>;
+  engineUsage?: { installation: EngineUsageEntry[]; workspace: EngineUsageEntry[] };
   diagnostics: DesignerDiagnostic[];
   truncation: { truncated: boolean; omittedDiagnostics: number; omittedSections: number; invalidFields: number; maxBytes: number };
 }
@@ -251,6 +256,21 @@ export function buildDesignerDiagnosticBundle(
       livePreviewUnsavedEdits: bool(c.livePreviewUnsavedEdits),
     };
   }
+  if (snapshot.engineUsage) {
+    const usage = (entries: unknown): EngineUsageEntry[] => {
+      if (entries === undefined) return [];
+      if (!Array.isArray(entries)) { rejected(); return []; }
+      const kept: EngineUsageEntry[] = [];
+      for (const raw of entries.slice(0, 2)) {
+        const kind = member(raw?.kind, ['modern', 'net48']);
+        const lastUsed = typeof raw?.lastUsed === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastUsed) ? raw.lastUsed as string : rejected();
+        if (kind && lastUsed && !kept.some((entry) => entry.kind === kind)) kept.push({ kind, lastUsed });
+      }
+      if (entries.length > 2) bundle.truncation.omittedSections++;
+      return kept;
+    };
+    bundle.engineUsage = { installation: usage(snapshot.engineUsage.installation), workspace: usage(snapshot.engineUsage.workspace) };
+  }
   if (snapshot.timings) {
     bundle.timings = {};
     for (const key of TIMING_KEYS) {
@@ -285,7 +305,7 @@ export function buildDesignerDiagnosticBundle(
   while (Buffer.byteLength(json, 'utf8') > maxBytes && bundle.diagnostics.length > 0) {
     bundle.diagnostics.pop(); bundle.truncation.omittedDiagnostics++; json = encode();
   }
-  for (const key of ['timings', 'engines', 'session', 'capabilities', 'versions', 'environment', 'generatedAt', 'correlationId'] as const) {
+  for (const key of ['timings', 'engineUsage', 'engines', 'session', 'capabilities', 'versions', 'environment', 'generatedAt', 'correlationId'] as const) {
     if (Buffer.byteLength(json, 'utf8') <= maxBytes) break;
     if (bundle[key] !== undefined) { delete bundle[key]; bundle.truncation.omittedSections++; json = encode(); }
   }

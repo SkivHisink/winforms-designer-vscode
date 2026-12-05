@@ -12,7 +12,7 @@
     edit: true, editNested: true, importImage: true, pickProjectImageResource: true, clearImage: true,
     resetProperty: true, setTableCell: true, setCollection: true, setStringArray: true,
     setGenericList: true, uiTypeEditor: true, uiCollectionEditor: true, setColumns: true,
-    setTabPages: true, setGridColumns: true, setBindings: true, setDataSource: true,
+    setTabPages: true, setGridColumns: true, setVendorGridColumns: true, setBindings: true, setDataSource: true,
     setExtender: true, setTreeNodes: true, setToolStripItems: true, setHandler: true,
     createHandler: true, renameComponent: true, addControl: true, addComponent: true,
     generateDataSource: true, bindApplicationSetting: true, deleteSelected: true, outlineReparent: true,
@@ -379,7 +379,8 @@
       postMessage({ type: 'addControl', controlType: addKey });
     });
     if (it.isComponent) return b;   // components aren't draggable (no on-form position)
-    // cross-webview drag → canvas drop (custom MIME, NOT text/uri-list). Double-click is the reliable fallback.
+    // cross-webview drag → canvas drop (custom MIME, NOT text/uri-list). VS Code delivers it only while Shift is held.
+    // Double-click, and click-then-place on the form, are the reliable paths.
     b.draggable = true;
     b.addEventListener('dragstart', function (ev) {
       if (!ev.dataTransfer) return;
@@ -1027,11 +1028,13 @@
   }
   // standard-values editor: a <select> for an exclusive set (enum/bool/…), else an editable combobox
   // (datalist) that also accepts free text (named Color, etc.). Commits the chosen invariant string.
+  // The datalist only suggests entries that match the text already in the box (the current value), so the
+  // ▾ button lists every value regardless of it (Cursor showed just "Default").
   var svSeq = 0;
   function editSelect(values, exclusive, value, title, onCommit) {
     var cur = value == null ? '' : String(value);
     if (!exclusive) {
-      var wrap = document.createElement('span'); wrap.className = 'evtwrap';
+      var wrap = document.createElement('span'); wrap.className = 'evtwrap svEd';
       var listId = 'svlist_' + (svSeq++);
       var dl = document.createElement('datalist'); dl.id = listId;
       values.forEach(function (v) { var o = document.createElement('option'); o.value = v; dl.appendChild(o); });
@@ -1041,6 +1044,7 @@
       inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } });
       inp.addEventListener('change', function () { onCommit(inp.value); });
       wrap.appendChild(inp); wrap.appendChild(dl);
+      wrap.appendChild(ddButton(T('panel.values.listTip'), function (btn) { openValuesPopup(btn, values, inp.value, onCommit); }));
       return wrap;
     }
     var sel = document.createElement('select');
@@ -1171,11 +1175,20 @@
   }
   function ddButton(title, onClick) {
     var b = document.createElement('span'); b.className = 'ddBtn'; b.textContent = '▾'; b.title = title || '';
+    b.tabIndex = 0; b.setAttribute('role', 'button'); if (title) b.setAttribute('aria-label', title);
     // toggle: a second click on the arrow that owns the open popup closes it (standard dropdown contract)
     b.addEventListener('click', function (ev) {
       ev.stopPropagation();
       if (popupEl && popupAnchor === b) { closePopup(); return; }
       onClick(b);
+    });
+    // keyboard: Enter, Space or Alt+Down opens it like a click
+    b.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ' || (ev.key === 'ArrowDown' && ev.altKey)) {
+        ev.preventDefault();
+        if (popupEl && popupAnchor === b) { closePopup(); return; }
+        onClick(b);
+      }
     });
     return b;
   }
@@ -1342,6 +1355,34 @@
     wrap.appendChild(ddButton(T('panel.flags.toggleTip'), function (btn) { openFlagsPopup(btn, p, value, onCommit); }));
     return wrap;
   }
+  // every standard value of a non-exclusive set, the value in the box marked; a click or Enter commits one, the arrow
+  // keys move between them and Escape closes the list
+  function openValuesPopup(anchor, values, cur, onCommit) {
+    var rows = [];
+    openPopup(anchor, function (pop) {
+      pop.classList.add('valuesPop');
+      pop.setAttribute('role', 'listbox');
+      values.forEach(function (v, i) {
+        var row = document.createElement('div'); row.className = 'valueRow' + (v === cur ? ' sel' : '');
+        row.textContent = v; row.tabIndex = -1; row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', v === cur ? 'true' : 'false');
+        var pick = function () { closePopup(); if (v !== cur) onCommit(v); };
+        row.addEventListener('click', pick);
+        row.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); }
+          else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            var next = rows[Math.max(0, Math.min(rows.length - 1, i + (ev.key === 'ArrowDown' ? 1 : -1)))];
+            if (next) next.focus();
+          } else if (ev.key === 'Escape') { ev.preventDefault(); closePopup(); anchor.focus(); }
+        });
+        rows.push(row);
+        pop.appendChild(row);
+      });
+    });
+    var start = rows.filter(function (row) { return row.classList.contains('sel'); })[0] || rows[0];
+    if (start) start.focus();
+  }
   function openFlagsPopup(anchor, p, value, onCommit) {
     var members = p.flagsMembers || [];
     var set = parseFlagSet(value);
@@ -1412,6 +1453,7 @@
   var COLUMN_ITEM_TYPE = 'System.Windows.Forms.ColumnHeader';
   var TABPAGE_ITEM_TYPE = 'System.Windows.Forms.TabPage';
   var GRIDCOLUMN_ITEM_TYPE = 'System.Windows.Forms.DataGridViewColumn';
+  var VENDOR_GRIDCOLUMN_ITEM_TYPE = 'DevExpress.XtraGrid.Columns.GridColumn';
   var BINDING_ITEM_TYPE = 'System.Windows.Forms.Binding';
   var TREENODE_ITEM_TYPE = 'System.Windows.Forms.TreeNode';
   var TOOLSTRIP_ITEM_TYPE = 'System.Windows.Forms.ToolStripItem';
@@ -1838,6 +1880,102 @@
         postMessage({ type: 'setGridColumns', id: id, gridColumns: cols });
       }
       okBtn.addEventListener('click', commit);
+      cancel.addEventListener('click', function () { closePopup(); });
+      bar.appendChild(okBtn); bar.appendChild(cancel);
+      pop.appendChild(bar);
+    });
+  }
+
+  // DevExpress GridView.Columns editor: the view's columns in order (the order is the display order), each with its
+  // caption, bound field, visibility and width. A column setting anything else comes back ok:false and stays read-only.
+  var pendingVendorGridColumns = null; // { id, anchor } awaiting the host's vendorGridColumnItems reply
+  function vendorGridColumnsEditor(c, p) {
+    var wrap = document.createElement('div'); wrap.className = 'collectionEd';
+    var lbl = document.createElement('span'); lbl.className = 'collectionLabel'; lbl.textContent = '(Collection)';
+    lbl.title = p.type;
+    wrap.appendChild(lbl);
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'collectionBtn'; btn.textContent = '…';
+    btn.title = T('panel.vendorColumns.editTip');
+    btn.addEventListener('click', function () {
+      pendingVendorGridColumns = { id: c.id, anchor: btn };
+      postMessage({ type: 'listVendorGridColumns', id: c.id });
+    });
+    wrap.appendChild(btn);
+    return wrap;
+  }
+  // `revision` is the source revision these rows were read from; OK sends it back so the host applies them only to it.
+  function openVendorGridColumnsPopup(anchor, id, ok, columns, reason, revision) {
+    openPopup(anchor, function (pop) {
+      pop.classList.add('collectionPop'); pop.classList.add('columnsPop');
+      var title = document.createElement('div'); title.className = 'collectionTitle'; title.textContent = T('panel.vendorColumns.title');
+      pop.appendChild(title);
+      if (!ok) {
+        var note = document.createElement('div'); note.className = 'collectionNote';
+        note.textContent = T('panel.vendorColumns.readOnly', { reason: reason || '' });
+        pop.appendChild(note);
+        return;
+      }
+      var rows = (columns || []).map(function (col) {
+        return { id: col.id || '', caption: col.caption || '', fieldName: col.fieldName || '', visible: col.visible !== false,
+          width: typeof col.width === 'number' ? col.width : 0 };
+      });
+      var original = JSON.stringify(rows);
+      var list = document.createElement('div'); list.className = 'columnsList';
+      pop.appendChild(list);
+      function render() {
+        list.textContent = '';
+        if (!rows.length) {
+          var empty = document.createElement('div'); empty.className = 'columnsEmpty'; empty.textContent = T('panel.vendorColumns.empty');
+          list.appendChild(empty);
+        }
+        rows.forEach(function (row, i) {
+          var r = document.createElement('div'); r.className = 'columnsRow';
+          var up = document.createElement('button'); up.type = 'button'; up.className = 'colMini'; up.textContent = '↑';
+          up.title = T('panel.vendorColumns.moveUp'); up.disabled = i === 0;
+          up.addEventListener('click', function () { var t2 = rows[i - 1]; rows[i - 1] = rows[i]; rows[i] = t2; render(); });
+          var down = document.createElement('button'); down.type = 'button'; down.className = 'colMini'; down.textContent = '↓';
+          down.title = T('panel.vendorColumns.moveDown'); down.disabled = i === rows.length - 1;
+          down.addEventListener('click', function () { var t2 = rows[i + 1]; rows[i + 1] = rows[i]; rows[i] = t2; render(); });
+          var caption = document.createElement('input'); caption.type = 'text'; caption.className = 'colText';
+          caption.value = row.caption; caption.placeholder = T('panel.vendorColumns.caption'); caption.title = T('panel.vendorColumns.caption');
+          caption.addEventListener('input', function () { row.caption = caption.value; });
+          var field = document.createElement('input'); field.type = 'text'; field.className = 'colText';
+          field.value = row.fieldName; field.placeholder = T('panel.vendorColumns.fieldName'); field.title = T('panel.vendorColumns.fieldName');
+          field.addEventListener('input', function () { row.fieldName = field.value; });
+          var w = document.createElement('input'); w.type = 'number'; w.min = '0'; w.className = 'colWidth'; w.value = String(row.width);
+          w.title = T('panel.vendorColumns.width');
+          // Number, not parseInt: the field accepts "1e2", which is 100, not 1.
+          w.addEventListener('input', function () { var n = Math.round(Number(w.value)); row.width = isFinite(n) && n > 0 ? n : 0; });
+          var vis = document.createElement('input'); vis.type = 'checkbox'; vis.className = 'colChk'; vis.checked = row.visible;
+          vis.title = T('panel.vendorColumns.visible');
+          vis.addEventListener('change', function () { row.visible = vis.checked; });
+          var visLbl = document.createElement('label'); visLbl.className = 'colChkLbl'; visLbl.appendChild(vis);
+          visLbl.appendChild(document.createTextNode(T('panel.vendorColumns.visible')));
+          var del = document.createElement('button'); del.type = 'button'; del.className = 'colMini colDel'; del.textContent = '✕';
+          del.title = T('panel.vendorColumns.remove');
+          del.addEventListener('click', function () { rows.splice(i, 1); render(); });
+          r.appendChild(up); r.appendChild(down); r.appendChild(caption); r.appendChild(field); r.appendChild(w); r.appendChild(visLbl); r.appendChild(del);
+          list.appendChild(r);
+        });
+      }
+      render();
+      var addBtn = document.createElement('button'); addBtn.type = 'button'; addBtn.className = 'columnsAdd'; addBtn.textContent = T('panel.vendorColumns.add');
+      addBtn.addEventListener('click', function () {
+        rows.push({ id: '', caption: '', fieldName: '', visible: true, width: 0 });
+        render();
+      });
+      pop.appendChild(addBtn);
+      var bar = document.createElement('div'); bar.className = 'collectionBar';
+      var okBtn = document.createElement('button'); okBtn.type = 'button'; okBtn.className = 'collectionOk'; okBtn.textContent = T('common.ok');
+      var cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = T('common.cancel');
+      okBtn.addEventListener('click', function () {
+        closePopup();
+        if (JSON.stringify(rows) === original) return; // unchanged → no edit
+        postMessage({ type: 'setVendorGridColumns', id: id, revision: revision, vendorGridColumns: rows.map(function (row) {
+          return { id: row.id || '', caption: row.caption || '', fieldName: row.fieldName || '', visible: row.visible !== false,
+            width: typeof row.width === 'number' && row.width > 0 ? row.width : 0 };
+        }) });
+      });
       cancel.addEventListener('click', function () { closePopup(); });
       bar.appendChild(okBtn); bar.appendChild(cancel);
       pop.appendChild(bar);
@@ -2457,6 +2595,7 @@
         : p.collectionItemType === COLUMN_ITEM_TYPE ? columnsEditor(c, p)
         : p.collectionItemType === TABPAGE_ITEM_TYPE ? tabPagesEditor(c, p)
         : p.collectionItemType === GRIDCOLUMN_ITEM_TYPE ? gridColumnsEditor(c, p)
+        : p.collectionItemType === VENDOR_GRIDCOLUMN_ITEM_TYPE ? vendorGridColumnsEditor(c, p)
         : p.collectionItemType === BINDING_ITEM_TYPE ? bindingsEditor(c, p)
         : p.collectionItemType === TREENODE_ITEM_TYPE ? treeNodesEditor(c, p)
         : p.collectionItemType === TOOLSTRIP_ITEM_TYPE ? toolStripEditor(c, p)
@@ -2754,6 +2893,8 @@
     if (e.key !== 'Delete' && e.key !== 'Del') return;
     var ae = document.activeElement;
     if (ae && (/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) || ae.isContentEditable)) return;
+    // a value list or other dropdown has focus: Delete is not meant for the canvas selection
+    if (ae && ae.closest && ae.closest('.propPopup, .ddBtn')) return;
     e.preventDefault(); postMessage({ type: 'deleteSelected' });
   });
 
@@ -2866,6 +3007,13 @@
         var tabAnchor = pendingTabPages.anchor;
         pendingTabPages = null;
         if (tabAnchor && tabAnchor.isConnected) openTabPagesPopup(tabAnchor, m.id, !!m.ok, m.pages || [], m.reason);
+      }
+    } else if (m.type === 'vendorGridColumnItems') {
+      // reply to a DevExpress GridView.Columns "…" click — open its column editor at the requesting button
+      if (pendingVendorGridColumns && pendingVendorGridColumns.id === m.id) {
+        var vgAnchor = pendingVendorGridColumns.anchor;
+        pendingVendorGridColumns = null;
+        if (vgAnchor && vgAnchor.isConnected) openVendorGridColumnsPopup(vgAnchor, m.id, !!m.ok, m.columns || [], m.reason, m.revision);
       }
     } else if (m.type === 'gridColumnItems') {
       // reply to a DataGridView.Columns "…" click — open the grid-column editor anchored to the requesting button

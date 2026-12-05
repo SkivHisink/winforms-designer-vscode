@@ -3,7 +3,7 @@
   "displayName": "WinForms Designer for VS Code",
   "description": "%description%",
   "publisher": "SkivHisink",
-  "version": "2.3.4",
+  "version": "2.4.0",
   "packageManager": "npm@11.9.0",
   "preview": false,
   "license": "MIT",
@@ -244,6 +244,14 @@
       {
         "command": "winformsDesigner.disableAdapter",
         "title": "%command.disableAdapter%"
+      },
+      {
+        "command": "winformsDesigner.restoreAdapterVersion",
+        "title": "%command.restoreAdapterVersion%"
+      },
+      {
+        "command": "winformsDesigner.listAdapters",
+        "title": "%command.listAdapters%"
       },
       {
         "command": "winformsDesigner.invokeAdapterAction",
@@ -595,7 +603,8 @@
     "copy-changelog": "node -e \"require('fs').copyFileSync('../CHANGELOG.md','CHANGELOG.md')\"",
     "copy-notices": "node -e \"require('fs').copyFileSync('../THIRD-PARTY-NOTICES.md','THIRD-PARTY-NOTICES.md')\"",
     "vscode:prepublish": "npm run build && npm run bundle-engine && npm run bundle-engine-net48 && npm run copy-license && npm run copy-changelog && npm run copy-notices",
-    "release24:extension-host": "node ../scripts/run-release24-extension-host-tests.mjs"
+    "release24:extension-host": "node ../scripts/run-release24-extension-host-tests.mjs",
+    "release25:vendor-host": "node ../scripts/run-release25-vendor-host-tests.mjs"
   },
   "dependencies": {
     "@vscode/codicons": "0.0.45",

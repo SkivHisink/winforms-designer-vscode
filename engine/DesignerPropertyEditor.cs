@@ -111,9 +111,12 @@ namespace WinFormsDesigner.Engine
 
             if (lastTarget != null)
             {
+                // A font the source writes with GDI arguments (Visual Studio's `…, GraphicsUnit.Point, 0)`) keeps them.
+                string? value = DesignerFontCharSet.Carry(lastTarget.Right, newValueExpr, out string? lost);
+                if (value == null) return new EditResult { Mode = EditMode.Failed, Reason = lost ?? "the font could not be written" };
                 int s = lastTarget.Right.SpanStart;
                 int e = lastTarget.Right.Span.End;
-                string newText = sourceText.Substring(0, s) + newValueExpr + sourceText.Substring(e);
+                string newText = sourceText.Substring(0, s) + value + sourceText.Substring(e);
                 return new EditResult { NewText = newText, Mode = EditMode.Replace };
             }
 

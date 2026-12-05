@@ -27,6 +27,7 @@ dist/release21-extension-host-suite.cjs
 dist/release22-extension-host-suite.cjs
 dist/release23-extension-host-suite.cjs
 dist/release24-extension-host-suite.cjs
+dist/release25-vendor-extension-host-suite.cjs
 dist/release22-upgrade-suite.cjs
 dist/v2-headless-validate.cjs
 dist/v2-soak.cjs

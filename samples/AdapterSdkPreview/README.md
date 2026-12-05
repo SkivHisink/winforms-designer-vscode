@@ -17,7 +17,8 @@ The same authoring tree can be copied with `adapter-sdk/` into a separate direct
 
 Both return cancellation without an intent and leave source conversion/writing/Undo to the host. The action requires
 the actual `Transactions` and `ComponentChange` services; the editor requires `TypeResolution` and
-`PropertySerialization`. Each package declares SDK `0.1.0` and product `2.3.0` inclusive to `2.4.0` exclusive.
+`PropertySerialization`. Each package declares SDK `0.1.0` and product `2.3.0` inclusive to `2.5.0` exclusive, so the
+same packages run on 2.3.x and 2.4.x; a package built for `2.4.0` exclusive is refused by 2.4.0.
 
 `conformance.mjs` exports `runAdapterConformance(host, options)`. `host` supplies the public command executor, actual
 custom document source inspection, Save, Undo and optional saved-byte inspection. Setup runs seven cases, saves the

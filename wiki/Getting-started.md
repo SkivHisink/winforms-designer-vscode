@@ -85,7 +85,8 @@ switches between three full-size panes:
   [Events and code](Events-and-code).
 - **Outline** — the control hierarchy as a tree. Drag a node onto another node to reparent; the canvas never
   reparents on a drag.
-- **Toolbox** — click an item to add it, or drag a control onto the canvas to drop it where you point.
+- **Toolbox** — double-click an item to add it, or click it and then click or draw on the canvas to place it where
+  you point. Dragging a control onto the canvas works while you hold Shift.
 
 `F4` (**WinForms: Show Properties**) focuses the panel and switches it to Properties.
 

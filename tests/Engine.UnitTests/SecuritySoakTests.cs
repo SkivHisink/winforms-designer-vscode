@@ -32,6 +32,14 @@ public sealed class LicensedComponent : System.ComponentModel.Component
     public LicensedComponent() => throw new System.ComponentModel.LicenseException(typeof(LicensedComponent), null, "design-time license required");
 }
 
+// A vendor component whose ctor calls into a native library that is not there.
+public sealed class NativeDependencyComponent : System.ComponentModel.Component
+{
+    [System.Runtime.InteropServices.DllImport("wfd_missing_native_dependency_4f1c.dll")]
+    private static extern int Probe();
+    public NativeDependencyComponent() => Probe();
+}
+
 // An IExtenderProvider with a NON-advertised, side-effecting 2-arg Set* method. Implementing
 // IExtenderProvider must NOT make every public Set* invokable from source; only a [ProvideProperty]-advertised setter
 // is an extender property. SetCommand here is a decoy the boundary must refuse.
@@ -141,6 +149,23 @@ public sealed class SecuritySoakTests
         Assert.StartsWith("LICENSE:", res.FailureReason);
         var mode = RenderModeClassifier.FromExecution(res);
         Assert.Equal(RenderFallbackReason.LicenseRequired, mode.FallbackReason);
+    }
+
+    [Fact]
+    public void MissingNativeLibrary_ClassifiedAsNativeDependency_NotAGenericCrash()
+    {
+        var doc = new IrDocument
+        {
+            DesignedTypeName = "Demo.F", BaseTypeSyntaxName = "System.Windows.Forms.Form",
+            TotalSourceStatements = 1, RepresentedStatements = 1,
+            Statements = { new IrConstructComponent { Name = "vendor1", TypeName = typeof(NativeDependencyComponent).FullName!.Replace('+', '.') } },
+        };
+        var res = DesignerIrExecutor.Execute(doc, new Form(), new ResolvingHost());
+        Assert.False(res.Ok);
+        Assert.StartsWith(DesignerIrExecutor.NativeDependencyPrefix, res.FailureReason);
+        Assert.Contains("DllNotFoundException", res.FailureReason);
+        var mode = RenderModeClassifier.FromExecution(res);
+        Assert.Equal(RenderFallbackReason.NativeDependency, mode.FallbackReason);
     }
 
     [Fact]

@@ -10,6 +10,7 @@ import { StreamMessageReader, StreamMessageWriter } from 'vscode-jsonrpc/node';
 import { RecoveryDecision } from './engineRecovery';
 import { EngineTransportState, SupervisedEngineOptions, startSupervisedEngine } from './engineTransport';
 import { guardEngineMessageWriter } from './engineWriter';
+import { VENDOR_WINDOW_BLOCKED } from './vendorWindow';
 import { EngineExitReason, observeEngineProcessExit, terminateEngineProcess } from './engineLifecycle';
 import { captureProjectEvaluationStatus } from './projectEvaluationStatus';
 export { currentEngineRequestContext, withEngineRequestContext } from './engineRequestContext';
@@ -880,10 +881,13 @@ export async function renderInterpretedWithLayout(
   const raw = await engine.connection.sendRequest<CompiledRenderRaw & { renderMode?: string; fallbackReason?: string }>(
     'RenderInterpretedWithLayout', designerFilePath, assemblyPath, sourceText ?? '', rootTypeName ?? null,
     probeDirs ?? null, width ?? 0, height ?? 0, selectedTabs ?? null, scale ?? 1, codeBehindText ?? null);
+  if (raw.blockedByWindow) throw new Error(VENDOR_WINDOW_BLOCKED + raw.blockedByWindow);
   return { ...fromCompiledRaw(raw), renderMode: raw.renderMode ?? 'compiled', fallbackReason: raw.fallbackReason ?? '' };
 }
 
 interface CompiledRenderRaw {
+  /** .NET Framework engine: the title of a window a component opened that blocked the render (no picture then). */
+  blockedByWindow?: string;
   png: string; width: number; height: number; clientWidth: number; clientHeight: number;
   rootType: string; controls: LayoutControl[]; tray: TrayComponent[]; toolStripItems?: ToolStripItemBounds[]; unrepresentable?: string[];
   applied?: boolean; diagnostics?: string;
@@ -2183,6 +2187,17 @@ export function findEventHandlerSourceIndex(
   );
 }
 
+/** The methods `designerText` newly subscribes (against `baselineDesignerText`, the file on disk) that none of
+ * `codeTexts` declares on the designed form class; null when the text has no single designed class. Syntax only. */
+export function findUndeclaredHandlers(
+  engine: EngineHandle,
+  designerText: string,
+  baselineDesignerText: string | null,
+  codeTexts: string[],
+): Promise<string[] | null> {
+  return engine.connection.sendRequest<string[] | null>('FindUndeclaredHandlers', designerText, baselineDesignerText, codeTexts);
+}
+
 /** Result of SetEventWiring: the new .Designer.cs text after a wire/rewire/unwire (code-behind untouched). */
 export interface EventWiringResult {
   safe: boolean;
@@ -3179,6 +3194,47 @@ export function setGridColumns(
 ): Promise<EditPreview> {
   const tail = sourceText !== undefined ? [sourceText] : [];
   return engine.connection.sendRequest<EditPreview>('SetGridColumns', designerFilePath, ownerId, columns, ...tail);
+}
+
+/** One column of a DevExpress GridView: field id (empty for a new column), caption, bound field, visibility and
+ * width (0 = not written). The list order is the collection and display order. */
+export interface VendorGridColumnItem {
+  id: string;
+  caption: string;
+  fieldName: string;
+  visible: boolean;
+  width: number;
+}
+
+export interface VendorGridColumnItems {
+  ok: boolean;
+  columns: VendorGridColumnItem[];
+  reason: string;
+}
+
+/** Read a DevExpress GridView's columns for its "…" editor; ok=false with a reason when a column sets anything the
+ * editor does not model. */
+export function listVendorGridColumns(
+  engine: EngineHandle,
+  designerFilePath: string,
+  ownerId: string,
+  sourceText?: string,
+): Promise<VendorGridColumnItems> {
+  const tail = sourceText !== undefined ? [sourceText] : [];
+  return engine.connection.sendRequest<VendorGridColumnItems>('ListVendorGridColumns', designerFilePath, ownerId, ...tail);
+}
+
+/** Set a DevExpress GridView's columns: fields, constructions, Columns.AddRange and each column's statements become
+ * exactly `columns`. The host applies the returned text like setProperty. */
+export function setVendorGridColumns(
+  engine: EngineHandle,
+  designerFilePath: string,
+  ownerId: string,
+  columns: VendorGridColumnItem[],
+  sourceText?: string,
+): Promise<EditPreview> {
+  const tail = sourceText !== undefined ? [sourceText] : [];
+  return engine.connection.sendRequest<EditPreview>('SetVendorGridColumns', designerFilePath, ownerId, columns, ...tail);
 }
 
 /** One canonical WinForms ControlBindingsCollection entry. */

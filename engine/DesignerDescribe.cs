@@ -253,7 +253,8 @@ namespace WinFormsDesigner.Engine
             Dictionary<string, DesignerModifiers.FieldMod>? fieldModifiers = null,
             IReadOnlyList<IComponent>? graphComponents = null,
             IReadOnlyDictionary<IComponent, ComponentOwnershipInfo>? ownership = null,
-            string? controlAssemblyPath = null)
+            string? controlAssemblyPath = null,
+            IReadOnlyDictionary<(string Owner, string Property), DesignerFontCharSet.GdiArguments>? literalFonts = null)
         {
             var root = host.RootComponent;
             var all = (graphComponents ?? host.Container.Components.Cast<IComponent>().ToList()).Distinct().ToList();
@@ -262,7 +263,7 @@ namespace WinFormsDesigner.Engine
             // so exclude it (matches the net48 side, whose FieldNames map holds no root entry).
             var siblings = all.Where(x => !ReferenceEquals(x, root) && OwnershipOf(x, root, rootName, ownership).Editable).ToList();
             var components = all
-                .Select(c => BuildComponentInfo(host, c, root, rootName, explicitMembers, eventWirings, siblings, fieldModifiers, ownership, controlAssemblyPath))
+                .Select(c => BuildComponentInfo(host, c, root, rootName, explicitMembers, eventWirings, siblings, fieldModifiers, ownership, controlAssemblyPath, literalFonts))
                 .OrderByDescending(c => c.IsRoot)
                 .ThenBy(c => c.Name, StringComparer.Ordinal)
                 .ToList();
@@ -284,7 +285,8 @@ namespace WinFormsDesigner.Engine
             Dictionary<string, DesignerModifiers.FieldMod>? fieldModifiers = null,
             IReadOnlyList<IComponent>? graphComponents = null,
             IReadOnlyDictionary<IComponent, ComponentOwnershipInfo>? ownership = null,
-            string? controlAssemblyPath = null)
+            string? controlAssemblyPath = null,
+            IReadOnlyDictionary<(string Owner, string Property), DesignerFontCharSet.GdiArguments>? literalFonts = null)
         {
             var root = host.RootComponent;
             var all = (graphComponents ?? host.Container.Components.Cast<IComponent>().ToList()).Distinct().ToList();
@@ -303,7 +305,7 @@ namespace WinFormsDesigner.Engine
                 expanded[target] = panelOwnership;
                 effectiveOwnership = expanded;
             }
-            return target == null ? null : BuildComponentInfo(host, target, root, rootName, explicitMembers, eventWirings, siblings, fieldModifiers, effectiveOwnership, controlAssemblyPath);
+            return target == null ? null : BuildComponentInfo(host, target, root, rootName, explicitMembers, eventWirings, siblings, fieldModifiers, effectiveOwnership, controlAssemblyPath, literalFonts);
         }
 
         private static bool TryResolveSyntheticSplitterPanel(
@@ -349,7 +351,8 @@ namespace WinFormsDesigner.Engine
             IReadOnlyList<IComponent> siblings,
             Dictionary<string, DesignerModifiers.FieldMod>? fieldModifiers,
             IReadOnlyDictionary<IComponent, ComponentOwnershipInfo>? ownership,
-            string? controlAssemblyPath)
+            string? controlAssemblyPath,
+            IReadOnlyDictionary<(string Owner, string Property), DesignerFontCharSet.GdiArguments>? literalFonts = null)
         {
             bool isRoot = ReferenceEquals(c, root);
             var source = OwnershipOf(c, root, rootName, ownership);
@@ -357,7 +360,9 @@ namespace WinFormsDesigner.Engine
             Dictionary<string, string>? wired = null;
             eventWirings?.TryGetValue(idKey, out wired);
             var props = DescribeProperties(c, explicitMembers, siblings, root, source.Editable,
-                source.InheritedPropertyOverrideEditable, source.InheritedGeometryOverrideEditable, controlAssemblyPath);
+                source.InheritedPropertyOverrideEditable, source.InheritedGeometryOverrideEditable, controlAssemblyPath,
+                (property, font) => literalFonts != null && literalFonts.TryGetValue((isRoot ? "this" : idKey, property), out var written)
+                    && written.CharSet == font.GdiCharSet && written.Vertical == font.GdiVerticalFont);
             if (source.Editable) InjectDesignTimeProperties(props, c, root, fieldModifiers);
             return new ComponentInfo
             {
@@ -934,7 +939,7 @@ namespace WinFormsDesigner.Engine
         private static List<PropertyInfo> DescribeProperties(IComponent c, HashSet<(IComponent, string)> explicitMembers,
             IReadOnlyList<IComponent> siblings, IComponent root, bool componentEditable = true,
             bool inheritedOverrideEditable = false, bool inheritedGeometryOverrideEditable = false,
-            string? controlAssemblyPath = null)
+            string? controlAssemblyPath = null, Func<string, System.Drawing.Font, bool>? gdiArgumentsKept = null)
         {
             var list = new List<PropertyInfo>();
             // a child sited directly in a TableLayoutPanel exposes the panel's Column/Row extender properties; they
@@ -997,7 +1002,9 @@ namespace WinFormsDesigner.Engine
                 // The grid edits a Font through its invariant string, but FontConverter's string form omits
                 // GdiCharSet/GdiVerticalFont — so editing a Font that carries a non-default charset (e.g. 204 =
                 // RUSSIAN_CHARSET, common in Cyrillic/CJK forms) would silently drop the charset on save. Show
-                // such a Font read-only so the value can't be lost; plain fonts (charset 1) stay editable.
+                // such a Font read-only so the value can't be lost; plain fonts (charset 1) stay editable, and so
+                // does one the source constructs with exactly these GDI arguments as constants, which the edit
+                // carries over (DesignerFontCharSet) — Visual Studio writes `…, GraphicsUnit.Point, 0)`.
                 string propertyTypeName = pd.PropertyType.FullName ?? pd.PropertyType.Name;
                 bool inheritedPropertySupported = inheritedOverrideEditable
                     && !pd.IsReadOnly && !isTableCell && !isCollection && !unhandledCollection && !isDataSource
@@ -1007,7 +1014,8 @@ namespace WinFormsDesigner.Engine
                 bool readOnly = !(componentEditable || inheritedPropertyEditable)
                     || (!genericCollection && !imageListImages && pd.IsReadOnly) || unhandledCollection; // Content lists use their source-first editor despite a getter-only property.
                 if (isDataSource && componentEditable) readOnly = false;
-                if (raw is System.Drawing.Font font && (font.GdiCharSet != 1 || font.GdiVerticalFont))
+                if (raw is System.Drawing.Font font && (font.GdiCharSet != 1 || font.GdiVerticalFont)
+                    && gdiArgumentsKept?.Invoke(pd.Name, font) != true)
                 {
                     readOnly = true;
                 }
@@ -1714,6 +1722,8 @@ namespace WinFormsDesigner.Engine
         {
             ["System.Windows.Forms.ListView+ColumnHeaderCollection"] = "System.Windows.Forms.ColumnHeader",
             ["System.Windows.Forms.DataGridViewColumnCollection"] = "System.Windows.Forms.DataGridViewColumn",
+            // DevExpress GridView.Columns: the vendor grid's column editor (DesignerVendorGridColumnEditor) edits the source.
+            ["DevExpress.XtraGrid.Columns.GridColumnCollection"] = "DevExpress.XtraGrid.Columns.GridColumn",
             ["System.Windows.Forms.TreeNodeCollection"] = "System.Windows.Forms.TreeNode",
             ["System.Windows.Forms.TabControl+TabPageCollection"] = "System.Windows.Forms.TabPage",
             ["System.Windows.Forms.ControlBindingsCollection"] = "System.Windows.Forms.Binding",

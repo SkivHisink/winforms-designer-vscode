@@ -14,6 +14,10 @@ interface Arguments {
 }
 type Outcome = { status: 'ok' | 'refused' | 'cancelled'; code?: string; applied?: boolean };
 const GRANTS_KEY = 'winformsDesigner.adapterDevelopmentGrants.v1';
+/** Every exact package a path was enabled with, newest first: the versions a user already trusted there. */
+const HISTORY_KEY = 'winformsDesigner.adapterGrantHistory.v1';
+const HISTORY_PER_PACKAGE = 8;
+interface GrantRecord { sha256: string; version: string; enabledAt: string }
 const refused = (code: string): Outcome => ({ status: 'refused', code });
 
 /** Public SDK commands. A grant authorizes exact local bytes; it is neither a certificate nor a sandbox. */
@@ -25,6 +29,25 @@ export function registerAdapterCommands(context: vscode.ExtensionContext, provid
     if (entry && typeof entry === 'object' && typeof entry.path === 'string'
       && typeof entry.sha256 === 'string' && /^[a-f0-9]{64}$/.test(entry.sha256)) grants.set(entry.path, entry.sha256);
   }
+  const history = new Map<string, GrantRecord[]>();
+  const storedHistory = context.workspaceState.get<unknown>(HISTORY_KEY);
+  if (Array.isArray(storedHistory)) for (const entry of storedHistory.slice(0, 64)) {
+    if (!entry || typeof entry !== 'object' || typeof entry.path !== 'string' || !Array.isArray(entry.versions)) continue;
+    const versions = (entry.versions as unknown[]).filter((record): record is GrantRecord => !!record && typeof record === 'object'
+      && typeof (record as GrantRecord).sha256 === 'string' && /^[a-f0-9]{64}$/.test((record as GrantRecord).sha256)
+      && typeof (record as GrantRecord).version === 'string' && (record as GrantRecord).version.length <= 64
+      && typeof (record as GrantRecord).enabledAt === 'string' && (record as GrantRecord).enabledAt.length <= 32)
+      .slice(0, HISTORY_PER_PACKAGE);
+    if (versions.length) history.set(entry.path, versions);
+  }
+  // A grant made before the history existed has no record of its own; those bytes were enabled at that path, so they
+  // count as an earlier version that can be restored. Its version and date are unknown.
+  for (const [file, sha256] of grants) {
+    const records = history.get(file) ?? [];
+    if (!records.some((record) => record.sha256 === sha256)) {
+      history.set(file, [...records, { sha256, version: '', enabledAt: '' }].slice(0, HISTORY_PER_PACKAGE));
+    }
+  }
   const pending = new Map<string, Set<AbortController>>();
   const editors = new Map<string, { presented: boolean; presentation: string; requestId: string }>();
   const publishedPackages = new Map<string, Set<string>>();
@@ -34,8 +57,16 @@ export function registerAdapterCommands(context: vscode.ExtensionContext, provid
   const key = (file: string) => path.resolve(file).toLocaleLowerCase('en-US');
   const persist = () => {
     const entries = [...grants].map(([file, sha256]) => ({ path: file, sha256 }));
-    writes = writes.then(() => context.workspaceState.update(GRANTS_KEY, entries));
+    const versions = [...history].map(([file, records]) => ({ path: file, versions: records }));
+    writes = writes.then(() => context.workspaceState.update(GRANTS_KEY, entries))
+      .then(() => context.workspaceState.update(HISTORY_KEY, versions));
     return writes;
+  };
+  const remember = (packageKey: string, sha256: string, version: string) => {
+    const records = (history.get(packageKey) ?? []).filter((record) => record.sha256 !== sha256);
+    records.unshift({ sha256, version: version.slice(0, 64), enabledAt: new Date().toISOString() });
+    history.set(packageKey, records.slice(0, HISTORY_PER_PACKAGE));
+    if (history.size > 64) history.delete([...history.keys()].find((file) => !grants.has(file)) ?? [...history.keys()][0]);
   };
   const uri = (value: unknown): vscode.Uri | undefined => {
     if (value instanceof vscode.Uri) return value;
@@ -313,10 +344,62 @@ export function registerAdapterCommands(context: vscode.ExtensionContext, provid
     if (!vscode.workspace.isTrusted) return { ok: false, code: 'ADAPTER_WORKSPACE_UNTRUSTED' };
     if (grants.size >= 64 && !grants.has(key(manifest.fsPath))) return { ok: false, code: 'ADAPTER_ENABLEMENT_LIMIT' };
     grants.set(key(manifest.fsPath), inspected.packageSha256);
+    remember(key(manifest.fsPath), inspected.packageSha256, inspected.manifest.adapter.version);
     await persist();
     await publish(documentUri(args), manifest, inspected);
     output.appendLine('[adapter] exact local-development package enabled; certification=none');
     return { ok: true, packageSha256: inspected.packageSha256 };
+  });
+  // The package at a path now holds bytes this workspace already enabled there (an earlier version restored after an
+  // upgrade): enable them again without a new trust prompt. Any other bytes still need the full enablement.
+  register('winformsDesigner.restoreAdapterVersion', async (args: Arguments = {}) => {
+    const manifest = await packageUri(args);
+    if (!manifest) return { ok: false, code: 'ADAPTER_CANCELLED' };
+    const inspected = await inspect({ ...args, packageUri: manifest });
+    if (!inspected.ok) return inspected;
+    if (args.expectedPackageSha256 !== undefined && args.expectedPackageSha256 !== inspected.packageSha256)
+      return { ok: false, code: 'ADAPTER_ENABLEMENT_HASH_MISMATCH' };
+    const packageKey = key(manifest.fsPath);
+    const earlier = history.get(packageKey)?.find((record) => record.sha256 === inspected.packageSha256);
+    if (!earlier) return { ok: false, code: 'ADAPTER_VERSION_NOT_PREVIOUSLY_ENABLED' };
+    if (!vscode.workspace.isTrusted) return { ok: false, code: 'ADAPTER_WORKSPACE_UNTRUSTED' };
+    for (const controller of pending.get(packageKey) ?? []) controller.abort();
+    grants.set(packageKey, inspected.packageSha256);
+    remember(packageKey, inspected.packageSha256, inspected.manifest.adapter.version);
+    await persist();
+    await publish(documentUri(args), manifest, inspected);
+    output.appendLine('[adapter] previously enabled package version restored; certification=none');
+    return { ok: true, packageSha256: inspected.packageSha256, version: inspected.manifest.adapter.version };
+  });
+  // Every package this workspace enabled, with what it holds now against what was enabled: enabled, changed since it
+  // was enabled (and whether the new bytes are an earlier enabled version), disabled, incompatible with this product.
+  register('winformsDesigner.listAdapters', async (args?: Arguments) => {
+    let result: { ok: true; adapters: unknown[] } | { ok: false; code: string };
+    try {
+      const document = documentUri(args ?? {});
+      const { target, runtime } = await productContext(document);
+      if (!isTarget(document, target)) throw new Error('ADAPTER_DOCUMENT_CHANGED');
+      const adapters = [];
+      for (const file of [...new Set([...grants.keys(), ...history.keys()])].sort()) {
+        const enabledSha256 = grants.get(file) ?? null;
+        // Copies: a caller of the public command must not reach the records restore relies on.
+        const versions = (history.get(file) ?? []).map((record) => ({ ...record }));
+        const inspected = await inspectAdapterPackage(file, runtime);
+        if (!inspected.ok) {
+          adapters.push({ package: file, status: 'incompatible', code: inspected.diagnostics[0]?.code ?? 'ADAPTER_PACKAGE_INVALID',
+            enabledSha256, history: versions });
+          continue;
+        }
+        const current = { sha256: inspected.packageSha256, adapterId: inspected.manifest.adapter.id, version: inspected.manifest.adapter.version };
+        const previouslyEnabled = versions.some((record) => record.sha256 === current.sha256);
+        const status = enabledSha256 === current.sha256 ? 'enabled' : enabledSha256 ? 'changedSinceEnabled' : 'disabled';
+        adapters.push({ package: file, status, current, enabledSha256, previouslyEnabled,
+          ...(status === 'changedSinceEnabled' ? { code: 'ADAPTER_ENABLEMENT_HASH_MISMATCH' } : {}), history: versions });
+      }
+      result = { ok: true, adapters };
+    } catch (error) { result = { ok: false, code: code(error) }; }
+    if (args === undefined) await showReport(t('adapter.statusTitle'), result);
+    return result;
   });
   register('winformsDesigner.disableAdapter', async (args: Arguments = {}) => {
     const manifest = await packageUri(args);

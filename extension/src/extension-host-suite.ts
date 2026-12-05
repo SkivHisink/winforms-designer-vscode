@@ -1696,6 +1696,132 @@ export async function run(): Promise<void> {
     'event creation on a localizable form unexpectedly rewrote neutral resources');
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
 
+  // Typing a generated handler's body is the user's own edit of the code-behind. It must not pause the designer:
+  // Save All writes the wiring and the typed handler together, and a later designer edit is accepted.
+  const handlerBodyDir = path.join(workspaceRoot, 'HandlerBody');
+  fs.mkdirSync(handlerBodyDir, { recursive: true });
+  const handlerBodySource = path.join(handlerBodyDir, 'HandlerBodyForm.cs');
+  const handlerBodyDesigner = path.join(handlerBodyDir, 'HandlerBodyForm.Designer.cs');
+  fs.writeFileSync(handlerBodySource, [
+    'namespace SampleApp',
+    '{',
+    '    public partial class HandlerBodyForm : System.Windows.Forms.Form',
+    '    {',
+    '        public HandlerBodyForm() => InitializeComponent();',
+    '    }',
+    '}',
+    '',
+  ].join('\r\n'), 'utf8');
+  fs.writeFileSync(handlerBodyDesigner, [
+    'namespace SampleApp',
+    '{',
+    '    partial class HandlerBodyForm',
+    '    {',
+    '        private System.Windows.Forms.Button button1;',
+    '        private void InitializeComponent()',
+    '        {',
+    '            this.button1 = new System.Windows.Forms.Button();',
+    '            this.SuspendLayout();',
+    '            this.button1.Location = new System.Drawing.Point(12, 12);',
+    '            this.button1.Name = "button1";',
+    '            this.button1.Size = new System.Drawing.Size(75, 23);',
+    '            this.button1.Text = "Before";',
+    '            this.Controls.Add(this.button1);',
+    '            this.Name = "HandlerBodyForm";',
+    '            this.ResumeLayout(false);',
+    '        }',
+    '    }',
+    '}',
+    '',
+  ].join('\r\n'), 'utf8');
+  const handlerBodyUri = vscode.Uri.file(handlerBodySource);
+  await vscode.commands.executeCommand('vscode.openWith', handlerBodyUri, designerViewType);
+  await waitFor(
+    () => testApi.openDesignerState(handlerBodyUri)?.renderReady === true,
+    `handler body form did not render: ${JSON.stringify(testApi.openDesignerState(handlerBodyUri))}`,
+    30_000,
+  );
+  const handlerWiring = 'this.button1.Click += new System.EventHandler(this.button1_Click);';
+  await testApi.createOpenDesignerHandler(handlerBodyUri, 'button1', 'Click');
+  await waitFor(
+    () => (testApi.openDesignerState(handlerBodyUri)?.designerText ?? '').includes(handlerWiring),
+    'the generated handler was not wired',
+    30_000,
+  );
+  const handlerBodyCode = vscode.workspace.textDocuments.find(
+    (document) => document.uri.scheme === 'file' && path.normalize(document.uri.fsPath) === path.normalize(handlerBodySource),
+  );
+  assert.ok(handlerBodyCode, 'the handler code document was not opened');
+  const handlerStub = /void button1_Click\(object sender, System\.EventArgs e\)\s*\{/.exec(handlerBodyCode.getText());
+  assert.ok(handlerStub, 'the generated handler stub is missing');
+  const handlerBody = 'System.Windows.Forms.MessageBox.Show("Hello");';
+  const typeBody = new vscode.WorkspaceEdit();
+  typeBody.insert(handlerBodyCode.uri, handlerBodyCode.positionAt(handlerStub.index + handlerStub[0].length), handlerBody);
+  assert.strictEqual(await vscode.workspace.applyEdit(typeBody), true, 'typing the handler body was refused');
+  await vscode.commands.executeCommand('workbench.action.files.saveAll');
+  await waitFor(
+    () => fs.readFileSync(handlerBodyDesigner, 'utf8').includes(handlerWiring)
+      && fs.readFileSync(handlerBodySource, 'utf8').includes(handlerBody)
+      && testApi.openDesignerState(handlerBodyUri)?.dirty === false,
+    `Save All split the typed handler from its wiring: ${JSON.stringify(testApi.openDesignerState(handlerBodyUri))}`,
+    30_000,
+  );
+  await testApi.editOpenDesignerProperty(handlerBodyUri, 'button1', 'Text', 'System.String', false, 'After');
+  assert.match(testApi.openDesignerState(handlerBodyUri)?.designerText ?? '', /this\.button1\.Text = "After";/,
+    'a designer edit after typing the handler body was refused');
+  await testApi.saveOpenDesigner(handlerBodyUri);
+  assert.match(fs.readFileSync(handlerBodyDesigner, 'utf8'), /this\.button1\.Text = "After";/);
+  assert.ok(fs.readFileSync(handlerBodyDesigner, 'utf8').includes(handlerWiring));
+  assert.ok(fs.readFileSync(handlerBodySource, 'utf8').includes(handlerBody));
+  // Two handlers generated into the same code-behind: designer Undo removes each one's method and wiring in turn. The
+  // second Undo starts from the buffer the first one's replay left, which is the designer's own edit, not the user's.
+  const twoHandlerCode = handlerBodyCode.getText();
+  const twoHandlerDesigner = testApi.openDesignerState(handlerBodyUri)?.designerText ?? '';
+  const stepCode: string[] = [];
+  for (const eventName of ['MouseEnter', 'MouseLeave']) {
+    await testApi.createOpenDesignerHandler(handlerBodyUri, 'button1', eventName);
+    await waitFor(() => (testApi.openDesignerState(handlerBodyUri)?.designerText ?? '').includes(`this.button1_${eventName}`)
+      && handlerBodyCode.getText().includes(`void button1_${eventName}(`), `the ${eventName} handler was not generated`, 30_000);
+    stepCode.push(handlerBodyCode.getText());
+  }
+  for (const [index, expectedCode] of [stepCode[0], twoHandlerCode].entries()) {
+    const undo = await runDesignerHistoryCommand(testApi, handlerBodyUri, 'undo', 3);
+    assert.ok(undo.revisionMoved, `designer Undo ${index + 1} of the generated handlers did not reach the document`);
+    await waitFor(() => handlerBodyCode.getText() === expectedCode,
+      `designer Undo ${index + 1} did not remove its own generated method: ${handlerBodyCode.getText()}`, 30_000);
+  }
+  assert.strictEqual(testApi.openDesignerState(handlerBodyUri)?.designerText, twoHandlerDesigner,
+    'two designer Undo steps did not return the wiring to its saved text');
+  // The designer saves its linked code-behind with it, so it must refuse to write code that no longer declares a method
+  // the form already subscribes, rather than leave a form on disk that does not build.
+  const keptCode = handlerBodyCode.getText();
+  const keptStub = /\s*private void button1_Click\(object sender, System\.EventArgs e\)\s*\{[^}]*\}/.exec(keptCode);
+  assert.ok(keptStub, 'the saved handler is missing from the code-behind');
+  const removeHandler = new vscode.WorkspaceEdit();
+  removeHandler.delete(handlerBodyCode.uri, new vscode.Range(handlerBodyCode.positionAt(keptStub.index),
+    handlerBodyCode.positionAt(keptStub.index + keptStub[0].length)));
+  assert.strictEqual(await vscode.workspace.applyEdit(removeHandler), true);
+  await testApi.editOpenDesignerProperty(handlerBodyUri, 'button1', 'Text', 'System.String', false, 'Without handler');
+  const diskDesignerBefore = fs.readFileSync(handlerBodyDesigner, 'utf8');
+  const diskCodeBefore = fs.readFileSync(handlerBodySource, 'utf8');
+  await assert.rejects(() => testApi.saveOpenDesigner(handlerBodyUri), /button1_Click/,
+    'a designer save wrote a code-behind that no longer declares a subscribed handler');
+  assert.strictEqual(fs.readFileSync(handlerBodyDesigner, 'utf8'), diskDesignerBefore);
+  assert.strictEqual(fs.readFileSync(handlerBodySource, 'utf8'), diskCodeBefore);
+  const restoreHandler = new vscode.WorkspaceEdit();
+  restoreHandler.replace(handlerBodyCode.uri, new vscode.Range(handlerBodyCode.positionAt(0),
+    handlerBodyCode.positionAt(handlerBodyCode.getText().length)), keptCode);
+  assert.strictEqual(await vscode.workspace.applyEdit(restoreHandler), true);
+  assert.strictEqual(await handlerBodyCode.save(), true);
+  // With the method back, the same form saves. (The global Undo command is not used here: after the refused save,
+  // VS Code 1.84 reported no active tab, so the command had no editor to reach.)
+  await testApi.editOpenDesignerProperty(handlerBodyUri, 'button1', 'Text', 'System.String', false, 'After');
+  assert.strictEqual(testApi.openDesignerState(handlerBodyUri)?.designerText, twoHandlerDesigner);
+  await testApi.saveOpenDesigner(handlerBodyUri);
+  assert.strictEqual(fs.readFileSync(handlerBodyDesigner, 'utf8'), twoHandlerDesigner);
+  assert.ok(fs.readFileSync(handlerBodySource, 'utf8').includes('void button1_Click('));
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+
   // real-parity W0.1 — a form owned through a .shproj/.projitems import is a normal Visual Studio topology. The
   // product owner gate must follow the static import and render it through the one importing project.
   const sharedDir = path.join(workspaceFolder.uri.fsPath, 'SharedTopology');

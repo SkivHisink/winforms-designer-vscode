@@ -10,7 +10,7 @@ Render, click-select, edit and lay out `.Designer.cs` forms — live — without
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![VS Code Engine](https://img.shields.io/badge/VS%20Code-%5E1.84-007ACC?logo=visualstudiocode)](https://code.visualstudio.com/)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
-[![Version 2.3](https://img.shields.io/badge/version-2.3-brightgreen.svg)](#support-matrix)
+[![Version 2.4](https://img.shields.io/badge/version-2.4-brightgreen.svg)](#support-matrix)
 
 </div>
 
@@ -184,6 +184,11 @@ source transaction and Undo authority as ordinary edits. The [public commands](d
 describe the nonlocalized owned-property scope. The [official SDK ABI probe](docs/adapter-sdk/abi-probe.md) requires
 an explicit adapter; direct execution of modern SDK reference binaries and vendor certification are outside this
 Preview. See the [combined 2.3.0 release record](docs/release-2.3.0.md) for verification and package identities.
+
+Version 2.4 adds an editor for the DevExpress grid view's columns, adapter status and version restore commands, and a
+local record of which engines your forms use; the first vendor cohort (DevExpress 25.2.5 for .NET Framework) is
+recorded with an assembly passport. Certification of that cohort is tracked in the
+[2.4.0 release record](docs/release-2.4.0.md).
 
 Please [file an issue](https://github.com/SkivHisink/winforms-designer-vscode/issues) with the report from
 **WinForms: Export Designer Diagnostics**. Export and Copy Diagnostics exclude source, property values, raw errors

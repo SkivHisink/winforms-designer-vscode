@@ -117,6 +117,11 @@ namespace WinFormsDesigner.Engine.Net48
                 return ListToolboxCli(args);
             }
 
+            if (Has(args, "--vendor-passport", out _))
+            {
+                return VendorPassportCli(args);
+            }
+
             if (Has(args, "--parse-meta", out string? pmFile) && pmFile != null)
             {
                 // pure-text (no assembly): print the source-only facts SourceMetadata recovers for a component id.
@@ -314,6 +319,53 @@ namespace WinFormsDesigner.Engine.Net48
                 for (var e = ex; e != null; e = e.InnerException)
                     Console.Error.WriteLine($"[toolbox] {e.GetType().FullName}: {e.Message}");
                 return 4;
+            }
+        }
+
+        /// <summary>The assembly facts of a vendor suite for a certification passport, as JSON: identity, hash and
+        /// architecture of every assembly in --dir whose file name starts with --prefix, and the editors, designers and
+        /// license providers its component types name. Read in a short-lived AppDomain that is then unloaded; no vendor
+        /// type is constructed.</summary>
+        private static int VendorPassportCli(string[] args)
+        {
+            string? dir = Value(args, "--dir");
+            if (dir == null) { Console.Error.WriteLine("--dir <directory> required"); return 5; }
+            string[]? names = Value(args, "--names")?.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(name => name.Trim()).Where(name => name.Length > 0).ToArray();
+            var scan = ScanVendorPassport(Path.GetFullPath(dir), Value(args, "--prefix") ?? "", names);
+            string json = Newtonsoft.Json.JsonConvert.SerializeObject(scan, Newtonsoft.Json.Formatting.Indented,
+                new Newtonsoft.Json.JsonSerializerSettings
+                {
+                    ContractResolver = new CamelCasePropertyNamesContractResolver(),
+                    NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore,
+                });
+            string? outFile = Value(args, "--out");
+            if (outFile != null) File.WriteAllText(outFile, json + Environment.NewLine);
+            else Console.WriteLine(json);
+            return scan.Error == null ? 0 : 4;
+        }
+
+        internal static VendorPassportScan ScanVendorPassport(string directory, string prefix, string[]? names = null)
+        {
+            AppDomain? domain = null;
+            try
+            {
+                domain = AppDomain.CreateDomain("WfdVendorPassport-" + Guid.NewGuid().ToString("N"), null,
+                    new AppDomainSetup { ApplicationBase = AppDomain.CurrentDomain.BaseDirectory });
+                var scanner = (VendorPassportScanner)domain.CreateInstanceAndUnwrap(
+                    typeof(VendorPassportScanner).Assembly.FullName, typeof(VendorPassportScanner).FullName);
+                return scanner.Scan(directory, prefix, names);
+            }
+            catch (Exception ex)
+            {
+                return new VendorPassportScan { Directory = directory, Prefix = prefix, Error = ex.GetBaseException().GetType().Name };
+            }
+            finally
+            {
+                if (domain != null)
+                {
+                    try { AppDomain.Unload(domain); } catch { /* process exit remains the ultimate cleanup */ }
+                }
             }
         }
 
@@ -968,19 +1020,29 @@ namespace WinFormsDesigner.Engine.Net48
             string? rootTypeName = null, string[]? probeDirs = null, int width = 0, int height = 0, string[]? selectedTabs = null,
             int renderScale = 1, string? codeBehindText = null)
         {
-            string typeName = ResolveTypeName(designerFilePath, assemblyPath, rootTypeName);
-            string[] probes = ComputeProbes(assemblyPath, probeDirs);
-            var worker = ConfigureCulture(_domains.GetWorker(assemblyPath, probes), designerFilePath);
-            // Parse the source into IR HERE, in the engine's DEFAULT AppDomain — Roslyn must never load into the render
-            // child domain (its binding redirects are unified on the user's assembly versions, which would redirect
-            // Roslyn's own graph, e.g. System.Collections.Immutable, and break it). Only the [Serializable] IrDocument
-            // crosses the boundary. RootTypeResolver/SourceMetadata already parse here.
-            // selectedTabs () = transient "hostField=pageField" tab overrides, re-supplied each render.
-            var doc = DesignerIrBuilder.Build(sourceText ?? "");
-            string sourceBase = RootTypeResolver.ResolveDeclaredBase(designerFilePath, sourceText,
-                codeBehindText, assemblyPath, probes);
-            return worker.RenderInterpretedWithLayout(designerFilePath, assemblyPath, doc, typeName, width, height,
-                selectedTabs, renderScale, SourceKey(sourceText, codeBehindText), sourceBase);
+            // Every step that reaches the render thread is inside: once a window blocked it, the culture set-up already
+            // fails the same way, and the next render must still name the window rather than report a bare fault.
+            try
+            {
+                string typeName = ResolveTypeName(designerFilePath, assemblyPath, rootTypeName);
+                string[] probes = ComputeProbes(assemblyPath, probeDirs);
+                var worker = ConfigureCulture(_domains.GetWorker(assemblyPath, probes), designerFilePath);
+                // Parse the source into IR HERE, in the engine's DEFAULT AppDomain — Roslyn must never load into the
+                // render child domain (its binding redirects are unified on the user's assembly versions, which would
+                // redirect Roslyn's own graph, e.g. System.Collections.Immutable, and break it). Only the [Serializable]
+                // IrDocument crosses the boundary. RootTypeResolver/SourceMetadata already parse here.
+                // selectedTabs () = transient "hostField=pageField" tab overrides, re-supplied each render.
+                var doc = DesignerIrBuilder.Build(sourceText ?? "");
+                string sourceBase = RootTypeResolver.ResolveDeclaredBase(designerFilePath, sourceText,
+                    codeBehindText, assemblyPath, probes);
+                return worker.RenderInterpretedWithLayout(designerFilePath, assemblyPath, doc, typeName, width, height,
+                    selectedTabs, renderScale, SourceKey(sourceText, codeBehindText), sourceBase);
+            }
+            catch (InvalidOperationException ex) when (ex.Message.StartsWith(StaDispatcher.BlockedByWindowPrefix, StringComparison.Ordinal))
+            {
+                // The protocol carries only a closed set of failure codes; the window's title is the useful part.
+                return new RenderLayoutResult { BlockedByWindow = ex.Message.Substring(StaDispatcher.BlockedByWindowPrefix.Length) };
+            }
         }
 
         /// <summary>1.2.x — the buffer identity the child domain uses to decide whether its cached interpreted graph is

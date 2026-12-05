@@ -370,23 +370,32 @@ export async function run(): Promise<void> {
             assert.strictEqual(retained.length, restored.length);
             assert.strictEqual(retained.editorCheckpointCount, restored.editorCheckpointCount);
           };
-          // The ordinary source editor owns this native stack. Its direct command can change only that buffer;
-          // an aggregate save and recovered operation must refuse until native Redo restores the captured image.
+          // The ordinary source editor owns this native stack. Its direct command can change only that buffer. The
+          // generated source still subscribes the handler that buffer no longer declares, so the aggregate save refuses.
           await history(api, uri, 'undo', false);
           const independent = await snapshot(api, uri);
           assert.notStrictEqual(independent.source, current.source, 'the native source-history boundary was not exercised');
           assert.strictEqual(independent.source, expected.diskSource);
           await assertRetained();
           await assert.rejects(() => api.saveOpenDesigner(uri),
-            'aggregate CustomEditorProvider save accepted a source buffer outside its captured recovery image');
+            'aggregate CustomEditorProvider save accepted generated source subscribing a handler the code no longer declares');
           await assertRetained();
-          await recoveredStep(api, uri, 'undo', true, false);
+          // A change of the code-behind does not pause the designer. The top step moves generated geometry only, so the
+          // public recovered Undo applies it and leaves the user's code buffer as it is; Redo brings the step back.
+          const previous = expected.snapshots[expected.activeIndex - 1];
+          await recoveredStep(api, uri, 'undo', true, true);
+          const stepped = await snapshot(api, uri);
+          assert.strictEqual(stepped.designer, previous.designer, 'the recovered Undo did not apply the designer-only step');
+          assert.strictEqual(stepped.source, independent.source, 'a designer-only recovered step rewrote the user code buffer');
+          assert.strictEqual(fs.readFileSync(designerFile, 'utf8'), expected.diskDesigner);
+          assert.strictEqual(fs.readFileSync(uri.fsPath, 'utf8'), expected.diskSource);
+          await recoveredStep(api, uri, 'redo', true, true);
           await assertRetained();
           await history(api, uri, 'redo');
           await assertSnapshot(api, uri, current);
           observations.push({ name, nativeSourceHistoryBoundary: {
             nativeUndoChangedOnlyOrdinarySourceBuffer: true, aggregateProviderSaveRefused: true,
-            publicRecoveredUndoRefused: true, generatedResourceDiskAndCursorPreserved: true,
+            designerOnlyRecoveredStepApplied: true, userCodeBufferPreserved: true, generatedResourceDiskAndCursorPreserved: true,
             editorCheckpointRetained: true, nativeRedoRestoredExactSourceBuffer: true,
             current: hashes(current), independent: hashes(independent),
           } });
@@ -467,25 +476,25 @@ export async function run(): Promise<void> {
           assert.strictEqual(fs.readFileSync(designerFile, 'utf8'), final.designer);
           assert.strictEqual(fs.readFileSync(uri.fsPath, 'utf8'), final.source);
           assert.strictEqual(await sourceDocument.save(), true, 'the ordinary companion editor did not save its disjoint comment');
-          await waitFor(() => !sourceDocument.isDirty && fs.readFileSync(uri.fsPath, 'utf8') === changed.source
-            && observedHistory(api, uri).companionConflict === true,
+          await waitFor(() => !sourceDocument.isDirty && fs.readFileSync(uri.fsPath, 'utf8') === changed.source,
           () => ({ sourceDirty: sourceDocument.isDirty, history: observedHistory(api, uri) }), 5_000);
           await settled(api, uri);
           await assertSnapshot(api, uri, changed);
           assert.strictEqual(api.openDesignerState(uri)?.dirty, false, 'a saved companion comment dirtied generated source');
           assert.strictEqual(tab(uri)?.isDirty, false, 'a saved companion comment dirtied the clean custom model');
-          const conflict = observedHistory(api, uri);
-          const conflictRevision = api.openDesignerState(uri)?.revision;
-          await assert.rejects(() => api.editOpenDesignerProperty(uri, 'button1', 'Text', 'System.String', false, 'must refuse conflicting companion'),
-            (error: unknown) => (error as { code?: string })?.code === 'COMPANION_CHECKPOINT_CONFLICT',
-            'the designer accepted a property edit against an independently changed saved companion');
-          await assertSnapshot(api, uri, changed);
-          assert.deepStrictEqual(observedHistory(api, uri), conflict, 'a refused mutation changed retained recovery history');
-          assert.strictEqual(api.openDesignerState(uri)?.revision, conflictRevision);
+          // The comment is the user's own change of the code-behind, which still declares the generated handler: it does
+          // not pause the designer, and the linked step keeps its own images for replay.
+          assert.strictEqual(observedHistory(api, uri).companionConflict, false, 'a user edit of the code-behind paused the designer');
+          const linkedCheckpoints = observedHistory(api, uri).editorCheckpointCount;
+          await api.editOpenDesignerProperty(uri, 'button1', 'Text', 'System.String', false, 'edit after a user code change');
+          await settled(api, uri);
+          assert.notStrictEqual(api.openDesignerState(uri)?.designerText, final.designer, 'a user edit of the code-behind blocked designer editing');
+          assert.strictEqual(observedHistory(api, uri).editorCheckpointCount, linkedCheckpoints, 'a designer edit dropped the linked step images');
           assert.strictEqual(fs.readFileSync(designerFile, 'utf8'), final.designer);
           assert.strictEqual(fs.readFileSync(uri.fsPath, 'utf8'), changed.source);
+          // Reload discards that unsaved designer edit and the retained history, keeping both files as they are on disk.
           assert.strictEqual(await vscode.commands.executeCommand('winformsDesigner.reloadDesignerFromDisk', uri), true,
-            'the public timeline Reload path did not complete for a clean custom model');
+            'the public timeline Reload path did not complete');
           await settled(api, uri);
           await assertSnapshot(api, uri, changed);
           assert.strictEqual(observedHistory(api, uri).companionConflict, false, 'Reload retained the obsolete companion checkpoint');
@@ -514,10 +523,10 @@ export async function run(): Promise<void> {
           assert.strictEqual(fs.readFileSync(uri.fsPath, 'utf8'), changed.source);
           observations.push({ name, cleanCompanionReload: { publicCommand: 'winformsDesigner.reloadDesignerFromDisk',
             dirtyCompanionReloadRefused: true, dirtyCompanionBufferDiskHistoryAndGeneratedArtifactsPreserved: true,
-            savedCommentConflictDetected: true, generatedAndCustomModelStayedClean: true,
-            conflictingPropertyEditRefused: true, retainedHistoryUnchangedOnRefusal: true,
+            savedCommentKeptHandlerNoConflict: true, generatedAndCustomModelStayedClean: true,
+            propertyEditAcceptedAfterUserCodeChange: true, linkedStepImagesRetained: true,
             savedCommentBufferAndDiskPreserved: true, generatedAndResourcesPreserved: true,
-            companionConflictCleared: true, ordinaryPropertyEditAndSupportedUndo: true,
+            reloadDiscardedUnsavedEditAndHistory: true, ordinaryPropertyEditAndSupportedUndo: true,
             undoCommand: keyboardUndoCommand, reloadedHistory, finalHistory: observedHistory(api, uri), saved: hashes(changed) } });
         }
         if (mode === 'localized') {

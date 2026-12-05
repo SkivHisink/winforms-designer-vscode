@@ -883,16 +883,32 @@ namespace WinFormsDesigner.Engine
             {
                 if (owner.IsEnum) return false; // an enum member is a constant, taken by Constant
                 const BindingFlags flags = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
-                var getter = owner.GetProperty(member, flags)?.GetMethod;
+                var getter = owner.GetProperty(member, flags)?.GetMethod ?? OwnInternal(owner, member) as MethodInfo;
                 if (getter != null)
                 {
                     _ops.Add(DesignerOp.Static(getter.DeclaringType!, getter.Name));
                     return true;
                 }
-                var field = owner.GetField(member, flags);
+                var field = owner.GetField(member, flags) ?? OwnInternal(owner, member) as FieldInfo;
                 if (field == null || field.IsLiteral || field.DeclaringType == typeof(decimal)) return false;
                 _ops.Add(DesignerOp.Static(field.DeclaringType!, field.Name));
                 return true;
+            }
+
+            /// <summary>The static getter or field <paramref name="owner"/> itself declares as internal (or protected
+            /// internal) when the form's own build declares it too: the class Visual Studio generates for a .resx and its
+            /// properties are internal. Anything else stays unbound, as before.</summary>
+            private MemberInfo? OwnInternal(Type owner, string member)
+            {
+                const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
+                try
+                {
+                    if (owner.GetProperty(member, flags)?.GetMethod is { } getter)
+                        return _scope.IsOwnInternal(getter, owner) ? getter : null;
+                    var field = owner.GetField(member, flags);
+                    return field != null && _scope.IsOwnInternal(field, owner) ? field : null;
+                }
+                catch (AmbiguousMatchException) { return null; }
             }
 
             private static Type? StaticMethodOwner(Type type, string name)
@@ -1216,6 +1232,19 @@ namespace WinFormsDesigner.Engine
             if (accessor == null) return false;
             return accessor.IsPublic || accessor.IsFamily || accessor.IsFamilyOrAssembly
                 || (declaring.Assembly == _designedAssembly && (accessor.IsAssembly || accessor.IsFamilyAndAssembly));
+        }
+
+        /// <summary>An internal (or protected internal) member that <paramref name="declaring"/> declares in the form's
+        /// own assembly: the form may name it, as the compiler lets it.</summary>
+        internal bool IsOwnInternal(MemberInfo member, Type declaring)
+        {
+            if (_designedAssembly == null || declaring.Assembly != _designedAssembly) return false;
+            return member switch
+            {
+                FieldInfo field => field.IsAssembly || field.IsFamilyOrAssembly,
+                MethodBase method => method.IsAssembly || method.IsFamilyOrAssembly,
+                _ => false,
+            };
         }
 
         private static Type? MemberType(MemberInfo member) => member switch

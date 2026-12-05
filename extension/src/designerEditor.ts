@@ -94,6 +94,9 @@ import {
   setColumns,
   listGridColumns,
   setGridColumns,
+  listVendorGridColumns,
+  setVendorGridColumns,
+  VendorGridColumnItem,
   BindingItem,
   BindingItems,
   listBindings,
@@ -126,6 +129,7 @@ import {
   generateEventHandler,
   listHandlerCandidates,
   findEventHandlerSourceIndex,
+  findUndeclaredHandlers,
   setEventWiring,
   addControl,
   addLocalizedControl,
@@ -205,6 +209,7 @@ import { projectPathsFromSolutionFile } from './solutionProjects';
 import { fileHasInlineInitializeComponent, mergeInlineEventEdits } from './inlineDesigner';
 import { isLocalizableDesigner } from './localizable';
 import { vendorTasksAvailable } from './vendorTasks';
+import { vendorWindowBlocking } from './vendorWindow';
 import { chooseFormNoticeKind, FormNoticeKind } from './formNotice';
 import { binaryResxCount } from './binaryResx';
 import { isByteLocalEdit } from './byteLocal';
@@ -240,6 +245,7 @@ import { projectEvaluationDiagnosticCodes } from './projectEvaluationStatus';
 import { compatibilityForRender, inspectCachedProjectCompatibility, inspectImageCompatibility, ProjectCompatibilityResult, selectedOutputCompatibilityOptions } from './projectCompatibility';
 import { createDesignerDiagnostic, diagnosticsFromRenderItems, DesignerDiagnostic, engineInstallationDiagnosticCode } from './designerDiagnostics';
 import { loadPersistedDesignerState, persistToolboxScanCache, clearDisposableDesignerCaches } from './persistedDesignerState';
+import { recordEngineUsage, engineUsageSummary, EngineUsageScope } from './engineUsageHistory';
 import { classifyToolboxRequest } from './toolboxRequest';
 import { planAddFormMembership, resolveFormMembershipProject } from './formProjectMembership';
 
@@ -303,7 +309,7 @@ const STALE_RENDER_BLOCKED = new Set<string>([
   // Properties panel (panel.js → resolveWebviewView). 'edit' is shared with the canvas above.
   'editNested', 'importImage', 'pickProjectImageResource', 'clearImage', 'resetProperty', 'setTableCell', 'setCollection', 'setStringArray',
   'setGenericList', 'uiTypeEditor', 'uiCollectionEditor', 'editImageList',
-  'setColumns', 'setTabPages', 'setGridColumns', 'setBindings', 'setDataSource', 'setExtender', 'setTreeNodes', 'setToolStripItems', 'setHandler', 'createHandler',
+  'setColumns', 'setTabPages', 'setGridColumns', 'setVendorGridColumns', 'setBindings', 'setDataSource', 'setExtender', 'setTreeNodes', 'setToolStripItems', 'setHandler', 'createHandler',
   'addControl', 'addComponent', 'generateDataSource', 'bindApplicationSetting', 'deleteSelected', 'outlineReparent', 'outlineMoveZOrder',
 ]);
 
@@ -313,6 +319,13 @@ const STALE_RENDER_BLOCKED = new Set<string>([
 // tabClick and selectItem resolve a point/row on the drawn bitmap just like a pick, so an old frame must not land on
 // a newer graph either.
 const CANVAS_GENERATION_GUARDED = new Set<string>(['pick', 'manipulate', 'manipulateGroup', 'tabClick', 'selectItem', 'adapterAction']);
+
+/** Replies a session sends for the Properties view's collection editors and data-source pickers (panel.js handles
+ * them; the canvas does not). */
+const PANEL_REPLY_TYPES = new Set<string>([
+  'collectionItems', 'genericListItems', 'stringArrayItems', 'columnItems', 'gridColumnItems', 'vendorGridColumnItems',
+  'bindingItems', 'treeNodeItems', 'toolStripItems', 'tabPageItems', 'dataSourceInfo',
+]);
 /** How long a render waits for a cached MSBuild-evaluated compatibility result before using the image evidence. */
 
 const LOCALIZABLE_SOURCE_BLOCKED = new Set<string>(
@@ -704,6 +717,15 @@ export class DesignerHub {
       ? 'STATE_MIGRATION_FAILED' : issue.key === 'toolboxScanCache' ? 'CACHE_CORRUPT' : 'PERSISTED_STATE_INVALID');
   }
 
+  /** Remember, for this installation and this workspace, that a form was routed to `kind`. */
+  recordEngineUsage(kind: EngineKind): Promise<{ scope: EngineUsageScope; error: unknown }[]> {
+    return recordEngineUsage([{ scope: 'installation', memento: this.memento },
+      { scope: 'workspace', memento: this.workspaceMemento }], kind);
+  }
+  engineUsage(): { installation: { kind: EngineKind; lastUsed: string }[]; workspace: { kind: EngineKind; lastUsed: string }[] } {
+    return { installation: engineUsageSummary(this.memento), workspace: engineUsageSummary(this.workspaceMemento) };
+  }
+
   /** Cache recovery never deletes user curation, settings, journal or unsaved document backups. */
   private cacheGeneration = 0;
   get toolboxCacheGeneration(): number { return this.cacheGeneration; }
@@ -1048,6 +1070,10 @@ export class WinFormsDesignDocument implements vscode.CustomDocument {
   designerText: string;
   /** The text as last written to disk — `designerText !== savedDesignerText` ⇒ the canvas "unsaved" mark. */
   savedDesignerText: string;
+  /** Per code buffer (normalized path): the version at which the designer's own edit or history replay last left it.
+   * The code editor's Undo/Redo replays a designer step only while nothing else edited the buffer since, even back
+   * to the same text — after typing and deleting a comment, its top entry is that deletion, not the step. */
+  readonly ownCodeVersions = new Map<string, { document: vscode.TextDocument; version: number }>();
   /** Bumped on every text change (edit/undo/redo/revert); guards async engine round-trips against races. */
   rev = 0;
   /** The session driving this document's canvas (set in resolveCustomEditor; used by save/revert). */
@@ -1146,27 +1172,19 @@ export class WinFormsDesignDocument implements vscode.CustomDocument {
   /** No trustworthy on-disk baseline (the opening read failed for something other than "not there"). Read-only. */
   get baselineUnknown(): boolean { return this._baselineUnknown || this._transactionRecoveryRequired; }
   get transactionRecoveryRequired(): boolean { return this._transactionRecoveryRequired; }
+  /** A designer step that writes into a linked code-behind buffer commits only over the exact text it just produced.
+   * The user's own changes of that buffer — typing a handler's body, anything else in the file — never pause the
+   * designer: replaying a linked step still requires that step's exact images, and saving checks that every method the
+   * generated source newly subscribes is declared in the code saved with it (see WinFormsDesignerSession). */
   companionAlignmentMatches(transition?: { target: string; before: string; after: string }): boolean {
-    const expected = this.history.editorImages;
-    for (const artifact of expected) {
-      const open = vscode.workspace.textDocuments.find((document) => normalize(document.uri.fsPath) === normalize(artifact.target));
-      const permitted = transition && normalize(transition.target) === normalize(artifact.target);
-      if (permitted && artifact.after !== transition.before) return false;
-      if (!open || open.getText() !== (permitted ? transition.after : artifact.after)) return false;
-    }
-    if (transition && !expected.some((artifact) => normalize(artifact.target) === normalize(transition.target))) {
-      const open = vscode.workspace.textDocuments.find((document) => normalize(document.uri.fsPath) === normalize(transition.target));
-      if (!open || open.getText() !== transition.after) return false;
-    }
-    return true;
+    if (!transition) return true;
+    const open = vscode.workspace.textDocuments.find((document) => normalize(document.uri.fsPath) === normalize(transition.target));
+    return !!open && open.getText() === transition.after;
   }
 
+  /** The linked code-behind targets stay inside the workspace and are not links; their text is the user's. */
   async assertCompanionAlignment(): Promise<void> {
-    for (const artifact of this.history.editorImages) {
-      const actual = await this.readHistoryArtifact(artifact);
-      if (actual.text !== artifact.after) throw Object.assign(new Error(t('host.recovery.companionConflict')), { code: 'COMPANION_CHECKPOINT_CONFLICT' });
-    }
-    if (!this.companionAlignmentMatches()) throw Object.assign(new Error(t('host.recovery.companionConflict')), { code: 'COMPANION_CHECKPOINT_CONFLICT' });
+    for (const artifact of this.history.editorImages) await this.assertHistoryTargetHasNoLinks(artifact.target);
   }
   get nativeHistoryNeedsDirtyMarker(): boolean {
     const state = this.history.state;
@@ -1242,17 +1260,33 @@ export class WinFormsDesignDocument implements vscode.CustomDocument {
     // Save that tracked main buffer through its public owner, then verify the exact captured version and disk image
     // before flushing generated source or moving the logical save checkpoint.
     const mainCode = this.uri.fsPath.replace(/\.Designer\.cs$/i, '.cs');
-    const savedCompanions: Array<{ document: vscode.TextDocument; version: number; text: string }> = [];
+    // The linked code-behind buffer is saved as it is now (the handler bodies the user typed included), and so is any
+    // other unsaved partial that alone declares a method the generated source newly subscribes; a subscribed method
+    // that no code declares refuses the save, so the wiring on disk never names a missing method.
+    const companions = new Map<string, vscode.TextDocument>();
     for (const artifact of this.history.editorImages) {
       if (normalize(artifact.target) !== normalize(mainCode)) continue;
       const companion = vscode.workspace.textDocuments.find((document) => normalize(document.uri.fsPath) === normalize(artifact.target));
-      if (!companion) throw new Error(t('host.recovery.companionConflict'));
+      if (companion) companions.set(normalize(companion.uri.fsPath), companion);
+    }
+    // Each code buffer is written at the version the check read: a keystroke that lands while the check runs would
+    // otherwise save code the check never saw (and possibly without the method the wiring names).
+    const checkedVersions = new Map<string, number>();
+    for (const [key, companion] of companions) checkedVersions.set(key, companion.version);
+    if (this.session && snapshot !== this.savedDesignerText) {
+      for (const { document, version } of await this.session.codeToSaveWithDesigner(snapshot, this.savedDesignerText, [...companions.values()])) {
+        companions.set(normalize(document.uri.fsPath), document);
+        checkedVersions.set(normalize(document.uri.fsPath), version);
+      }
+    }
+    const savedCompanions: Array<{ document: vscode.TextDocument; version: number; text: string }> = [];
+    for (const [key, companion] of companions) {
       const codeVersion = companion.version;
+      if (codeVersion !== checkedVersions.get(key)) throw new Error(t('host.recovery.companionSaveFailed'));
       const codeSnapshot = companion.getText();
-      if (codeSnapshot !== artifact.after) throw new Error(t('host.recovery.companionConflict'));
       savedCompanions.push({ document: companion, version: codeVersion, text: codeSnapshot });
       if (!companion.isDirty) continue;
-      await this.assertHistoryTargetHasNoLinks(artifact.target);
+      await this.assertHistoryTargetHasNoLinks(companion.uri.fsPath);
       if (this.rev !== saveRevision || companion.version !== codeVersion || companion.getText() !== codeSnapshot) {
         throw new Error(t('host.recovery.companionSaveFailed'));
       }
@@ -1527,12 +1561,18 @@ export class WinFormsDesignDocument implements vscode.CustomDocument {
           const document = await vscode.workspace.openTextDocument(vscode.Uri.file(artifact.target));
           const before = document.getText();
           const after = state.text!;
+          if (before === after) return;
+          // The image check ran before an await; a keystroke since then must not be diffed away with the step. Only the
+          // other image of this very transition may be replaced.
+          const from = after === artifact.after ? artifact.before : artifact.after;
+          if (before !== from) throw new Error(`recovered code buffer changed before the transition: ${artifact.target}`);
           let start = 0; let suffix = 0;
           while (start < before.length && start < after.length && before[start] === after[start]) start++;
           while (suffix < before.length - start && suffix < after.length - start && before[before.length - suffix - 1] === after[after.length - suffix - 1]) suffix++;
           const edit = new vscode.WorkspaceEdit();
           edit.replace(document.uri, new vscode.Range(document.positionAt(start), document.positionAt(before.length - suffix)), after.slice(start, after.length - suffix));
           if (!await vscode.workspace.applyEdit(edit) || document.getText() !== after) throw new Error(`recovered code buffer transition failed: ${artifact.target}`);
+          this.ownCodeVersions.set(normalize(document.uri.fsPath), { document, version: document.version });
           return;
         }
         const uri = vscode.Uri.file(artifact.target);
@@ -2379,6 +2419,7 @@ export class WinFormsDesignerProvider implements vscode.CustomEditorProvider<Win
     );
 
     const targets: DesignerResourceTransactionTarget[] = [];
+    let copiedCodeText: string | undefined;
     const sourceImages = new Map<string, Uint8Array | null>();
     const readSourceImage = async (filePath: string): Promise<Uint8Array | null> => {
       await assertLocalArtifactPath(workspaceRoot, filePath);
@@ -2407,6 +2448,7 @@ export class WinFormsDesignerProvider implements vscode.CustomEditorProvider<Win
       if (sourceImage === null) throw new Error(t('status.designerDiskConflict'));
       const source = stripUtf8Bom(sourceImage);
       if (openSource && openSource.getText() !== source.text) throw new Error(t('host.saveAs.openBuffer', { file: path.basename(pair.source) }));
+      if (normalize(pair.source) === normalize(sourceMain)) copiedCodeText = source.text;
       targets.push({
         filePath: pair.destination,
         before: null,
@@ -2423,6 +2465,14 @@ export class WinFormsDesignerProvider implements vscode.CustomEditorProvider<Win
         after: projectEdit.after,
         bom: projectHadBom,
       });
+    }
+    // The copy gets the generated source as it is in memory and the code-behind as it is on disk: every method the
+    // generated source newly subscribes must be declared in that code, as a save requires of the original.
+    if (sourceText !== document.savedDesignerText) {
+      if (!document.session) throw new Error(t('status.designerDiskConflict'));
+      const undeclared = await document.session.undeclaredHandlersIn(sourceText, document.savedDesignerText,
+        copiedCodeText === undefined ? [] : [copiedCodeText]);
+      if (undeclared.length) throw new Error(t('host.save.undeclaredHandlers', { handlers: undeclared.join(', ') }));
     }
 
     const snapshotStillCurrent = async (): Promise<boolean> => {
@@ -2769,6 +2819,31 @@ export class WinFormsDesignerProvider implements vscode.CustomEditorProvider<Win
     return document.session.extensionHostTestSetTabPages(hostId, pageIds);
   }
 
+  /** Extension Host E2E reaches the DevExpress GridView.Columns read side. */
+  async listOpenDocumentVendorGridColumns(uri: vscode.Uri, id: string): Promise<{
+    ok: boolean;
+    columns: VendorGridColumnItem[];
+    reason: string;
+  }> {
+    const document = this.openDocuments.get(this.documentKey(uri));
+    if (!document?.session) throw new Error(`No resolved WinForms designer session for ${uri.fsPath}`);
+    return document.session.extensionHostTestListVendorGridColumns(id);
+  }
+
+  /** Extension Host E2E reaches the DevExpress GridView.Columns OK transaction (one commit, one undo step). */
+  async setOpenDocumentVendorGridColumns(uri: vscode.Uri, id: string, columns: VendorGridColumnItem[]): Promise<boolean> {
+    const document = this.openDocuments.get(this.documentKey(uri));
+    if (!document?.session) throw new Error(`No resolved WinForms designer session for ${uri.fsPath}`);
+    return document.session.extensionHostTestSetVendorGridColumns(id, columns);
+  }
+
+  /** Extension Host E2E reaches the Add Tab action the canvas menu and the vendor's "Add Tab Page" verb run. */
+  async addOpenDocumentTabPage(uri: vscode.Uri, hostId: string): Promise<string | null> {
+    const document = this.openDocuments.get(this.documentKey(uri));
+    if (!document?.session) throw new Error(`No resolved WinForms designer session for ${uri.fsPath}`);
+    return document.session.extensionHostTestAddTab(hostId);
+  }
+
   /** Extension Host E2E uses the same read side as the open Items editor, including its document-revision baseline. */
   async listOpenDocumentToolStripItems(uri: vscode.Uri, id: string): Promise<{
     ok: boolean;
@@ -3102,7 +3177,9 @@ export class DesignerPanelViewProvider implements vscode.WebviewViewProvider {
       refEdit?: boolean; designTime?: boolean; multi?: boolean; kind?: 'none' | 'component' | 'type';
       event?: string; handler?: string | null; controlType?: string; tab?: string; cell?: string; componentType?: string;
       parentId?: string; toFront?: boolean; x?: number; y?: number; width?: number; height?: number;
-      items?: string[]; columns?: ColumnItem[]; gridColumns?: GridColumnItem[]; bindings?: BindingItem[]; nodes?: TreeNodeItem[];
+      items?: string[]; columns?: ColumnItem[]; gridColumns?: GridColumnItem[]; vendorGridColumns?: VendorGridColumnItem[];
+      revision?: number;
+      bindings?: BindingItem[]; nodes?: TreeNodeItem[];
       pageIds?: string[];
       itemType?: string; editorType?: string;
       toolStripItems?: ToolStripItemModel[];
@@ -3154,6 +3231,11 @@ export class DesignerPanelViewProvider implements vscode.WebviewViewProvider {
         else if (m?.type === 'setTabPages' && m.id && Array.isArray(m.pageIds)) { await s?.tabPagesFromGrid(m.id, m.pageIds); }
         else if (m?.type === 'listGridColumns' && m.id) { await s?.sendGridColumnItems(m.id); }
         else if (m?.type === 'setGridColumns' && m.id && Array.isArray(m.gridColumns)) { await s?.gridColumnsFromGrid(m.id, m.gridColumns as GridColumnItem[]); }
+        else if (m?.type === 'listVendorGridColumns' && m.id) { await s?.sendVendorGridColumnItems(m.id); }
+        else if (m?.type === 'setVendorGridColumns' && m.id && Array.isArray(m.vendorGridColumns)) {
+          await s?.vendorGridColumnsFromGrid(m.id, m.vendorGridColumns as VendorGridColumnItem[],
+            typeof m.revision === 'number' ? m.revision : undefined);
+        }
         else if (m?.type === 'listBindings' && m.id) { await s?.sendBindingItems(m.id); }
         else if (m?.type === 'setBindings' && m.id && Array.isArray(m.bindings)) { await s?.bindingsFromGrid(m.id, m.bindings as BindingItem[]); }
         else if (m?.type === 'getDataSource' && m.id) { await s?.sendDataSourceInfo(m.id); }
@@ -4502,6 +4584,29 @@ class DesignerSession {
     return this.tabPagesFromGrid(hostId, pageIds);
   }
 
+  /** Real Extension Host E2E reaches the exact DevExpress GridView.Columns read side. */
+  async extensionHostTestListVendorGridColumns(id: string): Promise<{
+    ok: boolean;
+    columns: VendorGridColumnItem[];
+    reason: string;
+  }> {
+    return this.readVendorGridColumnItems(id);
+  }
+
+  /** Real Extension Host E2E reaches the exact DevExpress GridView.Columns OK transaction; true when it committed. */
+  async extensionHostTestSetVendorGridColumns(id: string, columns: VendorGridColumnItem[]): Promise<boolean> {
+    const revision = this.doc.rev;
+    await this.vendorGridColumnsFromGrid(id, columns);
+    return this.doc.rev !== revision;
+  }
+
+  /** Real Extension Host E2E reaches the canvas/smart-tag Add Tab action; returns the new page, or null when refused. */
+  async extensionHostTestAddTab(hostId: string): Promise<string | null> {
+    const revision = this.doc.rev;
+    await this.applyAddTab(hostId);
+    return this.doc.rev !== revision ? this.currentId : null;
+  }
+
   /** Real Extension Host E2E reaches the exact Items-editor read side and establishes its stale-write revision. */
   async extensionHostTestListToolStripItems(id: string): Promise<{
     ok: boolean;
@@ -5062,6 +5167,9 @@ class DesignerSession {
       // normal lifecycle transition, so absorb both forms without leaking an unhandled Extension Host rejection.
       void this.panel.webview.postMessage(payload).then(undefined, () => undefined);
       if (rebind) this.publishAdapterActions();
+      // A reply to the Properties view's own request (the "…" collection editors) is for that view: the canvas has no
+      // use for it, and without this the editor's list never arrived and its popup never opened.
+      if (frame?.type && PANEL_REPLY_TYPES.has(frame.type)) DesignerHub.instance.pushPanel(this, payload);
     } catch {
       // The panel was disposed between the guard and the getter. No UI remains to receive this best-effort message.
     }
@@ -6871,6 +6979,9 @@ class DesignerSession {
     const outputResolvedAt = Date.now();
     const prevKind = this.engineKind;
     this.engineKind = route.kind;
+    void DesignerHub.instance.recordEngineUsage(route.kind).then((failures) => {
+      for (const failure of failures) this.output.appendLine(`[designer] engine usage history (${failure.scope}) not written: ${errMsg(failure.error)}`);
+    });
     if (this.engineKind !== prevKind && this.engineKind !== 'net48' && this.buildTaskName !== undefined) {
       // Left the .NET Framework route mid-build: the build no longer governs this form, so neither its notice nor its
       // read-only reason may outlive the switch — a later failure here is this route's own.
@@ -6985,6 +7096,19 @@ class DesignerSession {
             20000, 'engine render timed out — it may be stuck (first-run / MSBuild)');
       }
     } catch (err) {
+      // A component opened a window on the engine's hidden desktop and the render thread waits for an answer that
+      // cannot come. Name the window; the engine is restarted, since every later call would queue behind it.
+      const blockingWindow = vendorWindowBlocking(err);
+      if (blockingWindow !== null) {
+        this.output.appendLine(`[designer] render blocked by a window a component opened: ${blockingWindow}; restarting the engine`);
+        // Wait for the blocked process to be gone, so the open the message asks for gets a new engine, not this one.
+        const exited = eng.process.exitCode != null || eng.process.signalCode != null ? Promise.resolve()
+          : new Promise<void>((resolve) => { eng.process.once('exit', () => resolve()); setTimeout(resolve, 5_000); });
+        try { eng.dispose('recycle'); } catch { /* already gone */ }
+        await exited;
+        if (seq === this.renderSeq && !this.disposed) this.fail(new Error(t('host.render.vendorWindow', { window: blockingWindow })));
+        return false;
+      }
       if (seq === this.renderSeq && !this.disposed) this.fail(err);
       return false;
     }
@@ -10065,6 +10189,15 @@ class DesignerSession {
     if (!applied || document.getText() !== target) {
       throw new Error(`code-behind transaction failed: ${document.uri.fsPath} did not reach the ${direction} image`);
     }
+    this.doc.ownCodeVersions.set(normalize(document.uri.fsPath), { document, version: document.version });
+  }
+
+  /** The buffer is at this step's image and nothing but the designer has edited it since its last own transition. A
+   * buffer that was closed and opened again is another document with its own history, never the one recorded. */
+  private companionUntouched(document: vscode.TextDocument, image: string): boolean {
+    const own = this.doc.ownCodeVersions.get(normalize(document.uri.fsPath));
+    return document.getText() === image
+      && (own === undefined || (own.document === document && document.version === own.version));
   }
 
   /** Prepare replay of the ordinary editor's own history after the CustomDocument callback returns. VS Code 1.84
@@ -10085,9 +10218,12 @@ class DesignerSession {
       && bridge?.phase === 'autoRedoingDesigner'
       && normalize(bridge.tx.document.uri.fsPath) === normalize(document.uri.fsPath)
       && document.getText() === target) {
+      this.doc.ownCodeVersions.set(normalize(document.uri.fsPath), { document, version: document.version });
       return (settled) => { if (this.companionHistoryBridge === bridge) this.companionHistoryBridge = undefined; settled?.(); };
     }
-    if (document.getText() !== source) {
+    // Same text is not enough: after typing and deleting a comment the editor's top Undo entry is that deletion, and
+    // replaying it would bring the comment back and leave the generated method.
+    if (!this.companionUntouched(document, source)) {
       throw new Error(`code-behind transaction conflict: ${document.uri.fsPath} changed before ${direction}`);
     }
     return (settled) => {
@@ -10096,7 +10232,7 @@ class DesignerSession {
           const liveDocument = document.isClosed
             ? await vscode.workspace.openTextDocument(document.uri)
             : document;
-          if (liveDocument.getText() !== source) {
+          if (!this.companionUntouched(liveDocument, source)) {
             throw new Error(`code-behind transaction conflict: ${liveDocument.uri.fsPath} changed before deferred ${direction}`);
           }
           this.onViewCode(liveDocument.uri);
@@ -10105,6 +10241,7 @@ class DesignerSession {
           if (liveDocument.getText() !== target) {
             throw new Error(`code-behind native ${direction} did not restore the expected transaction image: ${liveDocument.uri.fsPath}`);
           }
+          this.doc.ownCodeVersions.set(normalize(liveDocument.uri.fsPath), { document: liveDocument, version: liveDocument.version });
           if (direction === 'undo') {
             this.companionHistoryBridge = { tx, phase: 'awaitingCodeRedo' };
           } else {
@@ -12503,6 +12640,108 @@ class DesignerSession {
     await this.postDirty();
   }
 
+  /** Read side of the DevExpress GridView.Columns editor: the unsaved buffer, parsed as text by the modern engine even
+   * for a .NET Framework form. */
+  async sendVendorGridColumnItems(id: string): Promise<void> {
+    const res = await this.readVendorGridColumnItems(id);
+    this.post({ type: 'vendorGridColumnItems', id, ok: res.ok, columns: res.columns, reason: res.reason, revision: res.revision });
+  }
+
+  /** The source revision of the GridView.Columns list last handed out per view: OK applies the whole list, so it is
+   * accepted only against the revision that list was read from (an external edit since then refuses it). */
+  private vendorGridReadRevision = new Map<string, number>();
+
+  private async readVendorGridColumnItems(id: string): Promise<{ ok: boolean; columns: VendorGridColumnItem[]; reason: string; revision?: number }> {
+    if (!this.hasProductRequestScope()) return this.withProductWorkflow(() => this.readVendorGridColumnItems(id));
+    this.vendorGridReadRevision.delete(id);
+    if (!this.designerFile) return { ok: false, columns: [], reason: 'not available' };
+    try {
+      const eng = await this.ensureEngine('modern');
+      const revAtRead = this.doc.rev;
+      const res = await listVendorGridColumns(eng, this.designerFile, id, this.doc.designerText);
+      if (res.ok) this.vendorGridReadRevision.set(id, revAtRead);
+      return { ok: res.ok, columns: res.columns ?? [], reason: res.reason, ...(res.ok ? { revision: revAtRead } : {}) };
+    } catch (err) {
+      return { ok: false, columns: [], reason: errMsg(err) };
+    }
+  }
+
+  /** Write side of the DevExpress GridView.Columns editor: one splice, one undo step, then a full render of the edited
+   * source (the vendor grid has no live column rebuild). */
+  async vendorGridColumnsFromGrid(id: string, columns: VendorGridColumnItem[], revision?: number): Promise<void> {
+    try {
+      // The popup returns the revision its rows were read from; a later list for the same view must not stand in for it.
+      await this.applyVendorGridColumns(id, columns, revision ?? this.vendorGridReadRevision.get(id));
+    } catch (err) {
+      this.post({ type: 'status', message: errMsg(err) });
+      try { await this.loadProps(id); } catch { /* best effort */ }
+    }
+  }
+
+  private async applyVendorGridColumns(id: string, columns: VendorGridColumnItem[], revAtRead: number | undefined): Promise<void> {
+    if (!currentHostMutationOperationId()) return this.withProductMutation({ method: 'applyVendorGridColumns', id, columns, revAtRead },
+      () => this.applyVendorGridColumns(id, columns, revAtRead));
+    if (!this.designerFile) return;
+    // No list was read, or the source changed since: the popup's rows may predate that change, so refuse. The text and
+    // revision are taken here, before any await, so a change while the engine works refuses as well.
+    const before = this.doc.designerText;
+    const revBefore = this.doc.rev;
+    const refuseStale = async (): Promise<void> => {
+      this.post({ type: 'status', message: t('status.docChanged') });
+      await this.loadProps(id);
+    };
+    if (revAtRead === undefined || revAtRead !== revBefore) return refuseStale();
+    const eng = await this.ensureEngine('modern');
+    const current = await listVendorGridColumns(eng, this.designerFile, id, before);
+    if (this.doc.rev !== revBefore) return refuseStale();
+    // The form's code files, as buffers and, for an unsaved buffer, also as the file on disk: either one builds.
+    const word = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}_])@?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'u');
+    const codeUsing = async (names: readonly string[]): Promise<{ name: string; file: string } | undefined> => {
+      if (!names.length) return undefined;
+      const sources = await this.projectEventSourceSnapshot((text) => names.some((name) => text.includes(name)));
+      for (const [index, document] of sources.documents.entries()) {
+        const images = [sources.texts[index]];
+        if (document.isDirty) { try { images.push((await readDesignerBytesUri(document.uri)).text); } catch { /* not on disk */ } }
+        const name = names.find((candidate) => images.some((image) => word(candidate).test(image)));
+        if (name) return { name, file: path.basename(document.uri.fsPath) };
+      }
+      return undefined;
+    };
+    const refuse = async (message: string): Promise<void> => {
+      this.post({ type: 'status', message });
+      await this.loadProps(id);
+    };
+    // A column removed here loses its field; code that uses it would no longer compile, so such a removal is refused.
+    const kept = new Set(columns.map((column) => column.id).filter(Boolean));
+    const removed = (current.columns ?? []).map((column) => column.id).filter((columnId) => !kept.has(columnId));
+    const inUse = await codeUsing(removed);
+    if (inUse) return refuse(t('status.vendorColumnInUse', { column: inUse.name, file: inUse.file }));
+    if (this.doc.rev !== revBefore) return refuseStale();
+    const res = await setVendorGridColumns(eng, this.designerFile, id, columns, before);
+    if (!res.safe || res.text === null) {
+      this.post({ type: 'status', message: t('status.editRejected', { reason: res.reason || 'unsafe' }) });
+      await this.loadProps(id);
+      return;
+    }
+    // A new column's field must not take a name the form's code already uses: the build would see two members.
+    const constructed = (text: string) => new Set([...text.matchAll(
+      /(?:this\.)?@?([\p{L}_][\p{L}\p{N}_]*)\s*=\s*new\s+(?:global::)?DevExpress\.XtraGrid\.Columns\.GridColumn\s*\(\s*\)/gu)].map((match) => match[1]));
+    const previous = constructed(before);
+    const taken = await codeUsing([...constructed(res.text)].filter((name) => !previous.has(name)));
+    if (taken) return refuse(t('status.vendorColumnNameTaken', { column: taken.name, file: taken.file }));
+    if (this.doc.rev !== revBefore) {
+      this.post({ type: 'status', message: t('status.docChanged') });
+      await this.loadProps(id);
+      return;
+    }
+    if (!this.commit(before, res.text, `Set ${id}.Columns`)) return;
+    this.output.appendLine(`set ${id}.Columns = ${columns.length} column(s) (vendor grid collection, unsaved)`);
+    this.post({ type: 'status', message: t('status.propSet', { id, prop: 'Columns' }) });
+    await this.fullRender();
+    await this.loadProps(id);
+    await this.postDirty();
+  }
+
   /** Read one control's canonical DataBindings from the unsaved buffer. Pure text, including for net48 forms. */
   private async readBindingItems(id: string): Promise<BindingItems> {
     if (!this.hasProductRequestScope()) return this.withProductWorkflow(() => this.readBindingItems(id));
@@ -12906,7 +13145,9 @@ class DesignerSession {
     return (await this.projectEventSourceSnapshot()).paths.slice();
   }
 
-  private async projectEventSourceSnapshot(): Promise<ProjectEventSourceSnapshot> {
+  /** `mentions`, when given, keeps only the files whose current text (the open buffer, else the disk) passes it, so a
+   * caller looking for a few names never opens or sends the rest of the project. The primary code file is kept. */
+  private async projectEventSourceSnapshot(mentions?: (text: string) => boolean): Promise<ProjectEventSourceSnapshot> {
     const primaryPath = this.codeFile();
     // A deterministic pick among co-owning projects is inert for the RENDER, but not here: this walks the owner
     // project's whole .cs tree to discover and generate event handlers, and it version-preconditions a MUTATION.
@@ -12923,6 +13164,13 @@ class DesignerSession {
     const versions: number[] = [];
     const texts: string[] = [];
     for (const candidate of candidates) {
+      if (mentions && !(primaryPath && normalize(candidate) === normalize(primaryPath))) {
+        // An unsaved buffer and its file on disk can differ, and either may be the one that counts.
+        const open = vscode.workspace.textDocuments.find((document) => normalize(document.uri.fsPath) === normalize(candidate));
+        let disk = '';
+        if (!open || open.isDirty) { try { disk = fs.readFileSync(candidate, 'utf8'); } catch { /* buffer only */ } }
+        if (!mentions(disk) && !(open && mentions(open.getText()))) continue;
+      }
       try {
         const document = await vscode.workspace.openTextDocument(candidate);
         paths.push(candidate);
@@ -12944,6 +13192,89 @@ class DesignerSession {
       versions,
       texts,
     };
+  }
+
+  /** Before generated source is written (WinFormsDesignDocument.save): every method `designerText` newly subscribes,
+   * against `baseline` on disk, must be declared on the form in code that is on disk once the save completes, and no
+   * code buffer the save writes may take away the declaration of a method it already subscribes. Returns the unsaved
+   * partial buffers that declare such a method, to be saved with it; throws naming any method left undeclared.
+   * `saving` are the code buffers the save writes anyway. */
+  async codeToSaveWithDesigner(designerText: string, baseline: string, saving: readonly vscode.TextDocument[]):
+    Promise<Array<{ document: vscode.TextDocument; version: number }>> {
+    if (!this.hasProductRequestScope()) return this.withProductWorkflow(() => this.codeToSaveWithDesigner(designerText, baseline, saving));
+    const engine = await this.ensureEngine('modern');
+    // Most saves subscribe nothing new and write no code: ask with the generated source alone before reading any.
+    const newlySubscribed = await findUndeclaredHandlers(engine, designerText, baseline, [designerText]) ?? [];
+    const writesCode = saving.some((document) => document.isDirty);
+    if (!newlySubscribed.length && !writesCode) return [];
+    const allSubscribed = await findUndeclaredHandlers(engine, designerText, null, [designerText]) ?? [];
+    if (!allSubscribed.length) return [];
+    // Only a file that names one of those methods can declare it, so only those are read and sent: a large project
+    // never pushes the request past its size limit.
+    const mentions = (text: string): boolean => allSubscribed.some((name) => text.includes(name));
+    const sources = await this.projectEventSourceSnapshot(mentions);
+    const written = new Set(saving.map((document) => normalize(document.uri.fsPath)));
+    const others = [...sources.documents.keys()].filter((index) => !written.has(normalize(sources.documents[index].uri.fsPath)));
+    const readDisk = async (uri: vscode.Uri): Promise<string | null> => {
+      try { return (await readDesignerBytesUri(uri)).text; } catch { return null; } // not on disk: declares nothing there
+    };
+    const diskTexts = new Map<number, string>();
+    for (const index of others) {
+      if (!sources.documents[index].isDirty) continue;
+      const text = await readDisk(sources.documents[index].uri);
+      if (text !== null) diskTexts.set(index, text);
+    }
+    const savingOnDisk: string[] = [];
+    for (const document of saving) {
+      const text = document.isDirty ? await readDisk(document.uri) : document.getText();
+      if (text !== null) savingOnDisk.push(text);
+    }
+    const otherCode = (alsoSaved: ReadonlySet<number>): string[] => others.flatMap((index) =>
+      !sources.documents[index].isDirty || alsoSaved.has(index) ? [sources.texts[index]]
+        : diskTexts.has(index) ? [diskTexts.get(index)!] : []);
+    // The code exactly as it will be on disk once the save writes `saving` and the buffers chosen in `alsoSaved`.
+    const onDiskAfter = (alsoSaved: ReadonlySet<number>): string[] =>
+      [designerText, ...saving.map((document) => document.getText()), ...otherCode(alsoSaved)].filter(mentions);
+    // Methods already undeclared on disk are the user's own state; only what the save itself takes away counts.
+    const undeclaredNow = new Set(await findUndeclaredHandlers(engine, designerText, null,
+      [designerText, ...savingOnDisk, ...otherCode(new Set())].filter(mentions)) ?? []);
+    const undeclared = async (alsoSaved: ReadonlySet<number>): Promise<string[]> => {
+      const after = onDiskAfter(alsoSaved);
+      const newlyMissing = await findUndeclaredHandlers(engine, designerText, baseline, after) ?? [];
+      const taken = (await findUndeclaredHandlers(engine, designerText, null, after) ?? []).filter((name) => !undeclaredNow.has(name));
+      return [...new Set([...newlyMissing, ...taken])].sort();
+    };
+    const finish = (alsoSaved: ReadonlySet<number>) => {
+      // A buffer that changed while the engine checked would be saved unchecked, and an unsaved buffer whose disk
+      // image was counted must still be unsaved: saving it meanwhile changed that image.
+      if (!this.projectEventSnapshotUnchanged(sources)
+        || others.some((index) => diskTexts.has(index) && !alsoSaved.has(index) && !sources.documents[index].isDirty)) {
+        throw new Error(t('host.recovery.companionSaveFailed'));
+      }
+      return [...alsoSaved].map((index) => ({ document: sources.documents[index], version: sources.versions[index] }));
+    };
+    const missing = await undeclared(new Set());
+    if (!missing.length) return finish(new Set());
+    // A method declared only in unsaved buffers is saved with the generated source: first just the buffers that
+    // supply a missing declaration, else every unsaved buffer naming one. The result is checked as it will be on disk,
+    // since saving a buffer can also remove a declaration its disk image still had.
+    const dirty = others.filter((index) => sources.documents[index].isDirty);
+    const supplying = new Set<number>();
+    for (const index of dirty) {
+      const still = await findUndeclaredHandlers(engine, designerText, baseline, [...onDiskAfter(new Set()), sources.texts[index]]);
+      if (still && still.length < missing.length) supplying.add(index);
+    }
+    for (const candidate of [supplying, new Set(dirty)]) {
+      if (candidate.size && !(await undeclared(candidate)).length) return finish(candidate);
+    }
+    throw new Error(t('host.save.undeclaredHandlers', { handlers: (await undeclared(new Set(dirty))).join(', ') }));
+  }
+
+  /** The methods `designerText` newly subscribes (against `baseline`) that no text of `codeTexts` declares on the form. */
+  async undeclaredHandlersIn(designerText: string, baseline: string, codeTexts: readonly string[]): Promise<string[]> {
+    if (!this.hasProductRequestScope()) return this.withProductWorkflow(() => this.undeclaredHandlersIn(designerText, baseline, codeTexts));
+    const engine = await this.ensureEngine('modern');
+    return await findUndeclaredHandlers(engine, designerText, baseline, [designerText, ...codeTexts]) ?? [];
   }
 
   private projectEventSnapshotUnchanged(snapshot: ProjectEventSourceSnapshot): boolean {
@@ -15203,6 +15534,13 @@ ${cspMeta(webview, nonce)}
   .flagRow { display: flex; align-items: center; gap: 6px; padding: 3px 12px; cursor: pointer; white-space: nowrap; }
   .flagRow:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
   .flagRow input { width: auto; }
+  .evtwrap.svEd { display: flex; align-items: center; }
+  .svEd input { flex: 1 1 auto; min-width: 0; }
+  .valuesPop { min-width: 150px; max-height: 262px; overflow: auto; padding: 4px 0; }
+  .valueRow { padding: 3px 12px; cursor: pointer; white-space: nowrap; }
+  .valueRow:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
+  .valueRow.sel { background: var(--vscode-list-activeSelectionBackground, #094771); color: var(--vscode-list-activeSelectionForeground, #fff); }
+  .valueRow:focus, .ddBtn:focus { outline: 1px solid var(--vscode-focusBorder, #4ea1ff); outline-offset: -1px; }
   td.cat { font-weight: bold; color: var(--vscode-foreground); cursor: pointer; user-select: none;
            background: var(--vscode-sideBarSectionHeader-background, rgba(255,255,255,.045)); padding: 3px 5px; }
   td.cat:hover { color: var(--vscode-foreground); }

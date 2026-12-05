@@ -268,8 +268,10 @@ describe('disposable toolbox cache boundary', () => {
       .toEqual([...DISPOSABLE_DESIGNER_CACHE_KEYS]);
     expect(PERSISTED_DESIGNER_STATE_INVENTORY.filter((entry) => entry.category === 'unsavedRecovery').map((entry) => entry.storage))
       .toEqual(['globalStorage', 'globalStorage', 'workspaceStorage', 'hostBackup', 'hostBackup']);
-    expect(new Set(PERSISTED_DESIGNER_STATE_INVENTORY.map((entry) => entry.key)).size)
+    expect(new Set(PERSISTED_DESIGNER_STATE_INVENTORY.map((entry) => `${entry.storage}:${entry.key}`)).size)
       .toBe(PERSISTED_DESIGNER_STATE_INVENTORY.length);
+    expect(PERSISTED_DESIGNER_STATE_INVENTORY.filter((entry) => entry.category === 'usageHistory').map((entry) => entry.storage))
+      .toEqual(['globalMemento', 'workspaceMemento']);
   });
 
   test('configuration inventory matches the settings actually contributed by the extension', () => {
